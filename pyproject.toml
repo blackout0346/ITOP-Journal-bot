@@ -1,5 +1,10 @@
 [project]
 name = "tgbotittopjournal"
 version = "0.1.0"
-requires-python = ">=3.14"
-dependencies = []
+description = "Telegram bot and Mini App for ITTOP Academy Journal"
+requires-python = ">=3.10"
+dependencies = [
+    "aiohttp>=3.10.0",
+    "ittop-academy-api>=0.0.7",
+    "pyTelegramBotAPI>=4.37.0",
+]

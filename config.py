@@ -21,14 +21,41 @@ def _load_dotenv(dotenv_path: Path) -> None:
 class Config:
     bot_token: str
     schedule_check_interval: int = 300
+    webapp_host: str = "0.0.0.0"
+    webapp_port: int = 8080
+    webapp_url: str = ""
+    webapp_dev_user_id: int | None = None
 
 
 def load_config() -> Config:
     _load_dotenv(Path(__file__).resolve().parent / ".env")
     token = os.getenv("BOT_TOKEN", "").strip()
+
     raw_interval = os.getenv("SCHEDULE_CHECK_INTERVAL", "300").strip()
     try:
         interval = max(30, int(raw_interval))
     except ValueError:
         interval = 300
-    return Config(bot_token=token, schedule_check_interval=interval)
+
+    webapp_host = os.getenv("WEBAPP_HOST", "0.0.0.0").strip() or "0.0.0.0"
+    raw_port = os.getenv("WEBAPP_PORT", "8080").strip()
+    try:
+        webapp_port = int(raw_port)
+    except ValueError:
+        webapp_port = 8080
+
+    webapp_url = os.getenv("WEBAPP_URL", "").strip().rstrip("/")
+
+    raw_dev_id = os.getenv("WEBAPP_DEV_USER_ID", "").strip()
+    dev_user_id: int | None = None
+    if raw_dev_id.isdigit():
+        dev_user_id = int(raw_dev_id)
+
+    return Config(
+        bot_token=token,
+        schedule_check_interval=interval,
+        webapp_host=webapp_host,
+        webapp_port=webapp_port,
+        webapp_url=webapp_url,
+        webapp_dev_user_id=dev_user_id,
+    )

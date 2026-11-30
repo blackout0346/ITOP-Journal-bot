@@ -359,6 +359,20 @@ class SectionsController:
             "files.get_file_url": lambda: self._public_files.get_file_url(user_id, **payload),
         }
 
+    async def call_raw_data(
+        self,
+        user_id: int,
+        method_key: str,
+        payload: dict[str, Any] | None = None,
+    ) -> Any:
+        """Вызывает произвольный метод API и возвращает сырые данные (без HTML)."""
+        args = payload or {}
+        registry = self._raw_registry(user_id, args)
+        handler = registry.get(method_key)
+        if handler is None:
+            raise KeyError(f"Метод '{method_key}' не найден")
+        return await handler()
+
     async def execute_raw_api(self, user_id: int, method_key: str, raw_json: str = "") -> str:
         payload: dict[str, Any] = {}
         if raw_json.strip():

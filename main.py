@@ -35,6 +35,8 @@ from Services import (
     SignalService,
 )
 from View import register_views, setup_bot_commands
+from View.keyboards import is_https_url
+from WebApp import MiniAppServer, start_webapp_server
 
 logging.basicConfig(
     level=logging.INFO,
@@ -101,7 +103,31 @@ async def main() -> None:
         interval_seconds=cfg.schedule_check_interval,
     )
 
-    # 3. Регистрируем Views и меню команд в боте
+    # 3. Запускаем HTTP-сервер Mini App
+    mini_app = MiniAppServer(
+        bot_token=cfg.bot_token,
+        sessions=session_service,
+        profiles=profile_service,
+        schedule=schedule_service,
+        homeworks=homework_service,
+        metrics=metrics_service,
+        rating=rating_service,
+        counts=count_service,
+        monitor=monitor_service,
+        sections=sections_controller,
+        dev_user_id=cfg.webapp_dev_user_id,
+    )
+    webapp_runner = await start_webapp_server(mini_app, cfg.webapp_host, cfg.webapp_port)
+    if is_https_url(cfg.webapp_url):
+        logger.info("Mini App сервер: http://%s:%s (URL: %s)", cfg.webapp_host, cfg.webapp_port, cfg.webapp_url)
+    else:
+        logger.info(
+            "Mini App сервер запущен на http://127.0.0.1:%s "
+            "(для кнопки в Telegram задайте HTTPS-адрес в WEBAPP_URL в .env)",
+            cfg.webapp_port,
+        )
+
+    # 4. Регистрируем Views и меню команд в боте
     register_views(
         bot=bot,
         auth_controller=auth_controller,
@@ -111,10 +137,12 @@ async def main() -> None:
         notification_controller=notification_controller,
         academic_controller=academic_controller,
         sections_controller=sections_controller,
+        webapp_url=cfg.webapp_url,
+        webapp_port=cfg.webapp_port,
     )
-    await setup_bot_commands(bot)
+    await setup_bot_commands(bot, webapp_url=cfg.webapp_url)
 
-    # 4. Запускаем фоновую проверку изменений расписания
+    # 5. Запускаем фоновую проверку изменений расписания и polling бота
     logger.info("Бот запущен (polling)...")
     monitor_task = asyncio.create_task(notification_controller.run_polling_loop(bot))
     try:
@@ -123,6 +151,7 @@ async def main() -> None:
         monitor_task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await monitor_task
+        await webapp_runner.cleanup()
         await session_service.close_all()
 
 

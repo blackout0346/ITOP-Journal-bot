@@ -31,10 +31,13 @@ def register_views(
     notification_controller: NotificationController,
     academic_controller: AcademicController,
     sections_controller: SectionsController,
+    *,
+    webapp_url: str = "",
+    webapp_port: int = 8080,
 ) -> None:
     """Регистрирует все View-обработчики в боте."""
     ui = ScreenManager()
-    register_auth_view(bot, auth_controller, ui)
+    register_auth_view(bot, auth_controller, ui, webapp_url=webapp_url)
     register_schedule_view(bot, schedule_controller, ui)
     register_homework_view(bot, homework_controller, ui)
     register_profile_view(bot, profile_controller, ui)
@@ -48,4 +51,4 @@ def register_views(
         sections=sections_controller,
         ui=ui,
     )
-    register_help_view(bot, ui)
+    register_help_view(bot, ui, webapp_url=webapp_url, webapp_port=webapp_port)

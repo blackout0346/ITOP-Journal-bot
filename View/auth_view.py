@@ -7,6 +7,7 @@ from Controllers.auth_controller import AuthController
 from .keyboards import (
     BTN_LOGIN,
     BTN_LOGOUT,
+    is_https_url,
     login_keyboard,
     main_menu_keyboard,
 )
@@ -43,6 +44,7 @@ async def _finish_login(
     message: Message,
     username: str,
     password: str,
+    webapp_url: str,
 ) -> None:
     ok, text = await auth.login(
         message.from_user.id,
@@ -50,21 +52,32 @@ async def _finish_login(
         password,
         chat_id=message.chat.id,
     )
-    markup = main_menu_keyboard() if ok else login_keyboard()
+    markup = main_menu_keyboard(webapp_url) if ok else login_keyboard(webapp_url)
     await ui.show_screen(bot, message.chat.id, text, reply_markup=markup)
 
 
-def register_auth_view(bot: AsyncTeleBot, auth: AuthController, ui: ScreenManager) -> None:
+def register_auth_view(
+    bot: AsyncTeleBot,
+    auth: AuthController,
+    ui: ScreenManager,
+    webapp_url: str = "",
+) -> None:
     @bot.message_handler(commands=["start"], state="*")
     async def cmd_start(message: Message) -> None:
         await bot.delete_state(message.from_user.id, message.chat.id)
         user_id = message.from_user.id
+        app_hint = (
+            "\n\n📱 Откройте <b>Mini App</b> кнопкой ниже — там доступны все разделы, расписание, ДЗ и статистика."
+            if is_https_url(webapp_url)
+            else ""
+        )
+
         if auth.is_authorized(user_id):
             await ui.show_screen(
                 bot,
                 message.chat.id,
-                "👋 <b>Вы уже вошли в Журнал.</b>\nВыберите нужный раздел на клавиатуре ниже:",
-                reply_markup=main_menu_keyboard(),
+                "👋 <b>Вы уже вошли в Журнал.</b>\nВыберите нужный раздел на клавиатуре ниже:" + app_hint,
+                reply_markup=main_menu_keyboard(webapp_url),
                 user_message_id=message.message_id,
             )
             return
@@ -73,9 +86,9 @@ def register_auth_view(bot: AsyncTeleBot, auth: AuthController, ui: ScreenManage
             bot,
             message.chat.id,
             "👋 <b>Привет! Я бот Журнала ITTOP Academy.</b>\n\n"
-            "Здесь можно смотреть расписание, домашние задания, профиль, рейтинг и получать уведомления об изменениях.\n\n"
-            "Нажмите <b>🔑 Войти</b> или отправьте <code>/login логин пароль</code>.",
-            reply_markup=login_keyboard(),
+            "Войдите через <b>🔑 Войти</b> (или <code>/login логин пароль</code>)"
+            + app_hint,
+            reply_markup=login_keyboard(webapp_url),
             user_message_id=message.message_id,
         )
 
@@ -83,9 +96,9 @@ def register_auth_view(bot: AsyncTeleBot, auth: AuthController, ui: ScreenManage
     async def cmd_cancel(message: Message) -> None:
         await bot.delete_state(message.from_user.id, message.chat.id)
         markup = (
-            main_menu_keyboard()
+            main_menu_keyboard(webapp_url)
             if auth.is_authorized(message.from_user.id)
-            else login_keyboard()
+            else login_keyboard(webapp_url)
         )
         await ui.show_screen(
             bot,
@@ -105,7 +118,7 @@ def register_auth_view(bot: AsyncTeleBot, auth: AuthController, ui: ScreenManage
             if creds is not None:
                 await ui.safe_delete(bot, message.chat.id, message.message_id)
                 await bot.delete_state(message.from_user.id, message.chat.id)
-                await _finish_login(bot, auth, ui, message, creds[0], creds[1])
+                await _finish_login(bot, auth, ui, message, creds[0], creds[1], webapp_url)
                 return
 
         await bot.set_state(
@@ -132,7 +145,7 @@ def register_auth_view(bot: AsyncTeleBot, auth: AuthController, ui: ScreenManage
         if creds is not None:
             await ui.safe_delete(bot, message.chat.id, message.message_id)
             await bot.delete_state(message.from_user.id, message.chat.id)
-            await _finish_login(bot, auth, ui, message, creds[0], creds[1])
+            await _finish_login(bot, auth, ui, message, creds[0], creds[1], webapp_url)
             return
 
         if not raw:
@@ -163,7 +176,7 @@ def register_auth_view(bot: AsyncTeleBot, auth: AuthController, ui: ScreenManage
             username = data.get("username", "")
 
         await bot.delete_state(message.from_user.id, message.chat.id)
-        await _finish_login(bot, auth, ui, message, username, password)
+        await _finish_login(bot, auth, ui, message, username, password, webapp_url)
 
     @bot.message_handler(commands=["logout"])
     @bot.message_handler(func=lambda m: m.text == BTN_LOGOUT)
@@ -173,6 +186,6 @@ def register_auth_view(bot: AsyncTeleBot, auth: AuthController, ui: ScreenManage
             bot,
             message.chat.id,
             text,
-            reply_markup=login_keyboard(),
+            reply_markup=login_keyboard(webapp_url),
             user_message_id=message.message_id,
         )
