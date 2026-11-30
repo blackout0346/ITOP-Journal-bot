@@ -11,6 +11,19 @@ from top_academy_api.models.homework import (
 from .session_service import SessionService
 
 
+def _normalize_homework_item(raw: Any) -> HomeworkItem:
+    """Нормализует ответ API перед валидацией HomeworkItem (напр. dict в homework_comment)."""
+    if not isinstance(raw, dict):
+        return HomeworkItem.model_validate(raw)
+
+    data = dict(raw)
+    hc = data.get("homework_comment")
+    if isinstance(hc, dict):
+        text = hc.get("text_comment") or hc.get("comment") or hc.get("text")
+        data["homework_comment"] = str(text) if text is not None else None
+    return HomeworkItem.model_validate(data)
+
+
 class HomeworkService:
     """Сервис домашних заданий (client.homework)."""
 
@@ -31,7 +44,12 @@ class HomeworkService:
 
     async def get_info(self, user_id: int, homework_id: int) -> HomeworkItem:
         client = self._sessions.get_client(user_id)
-        return await client.homework.get_info(homework_id)
+        data = await client._request(
+            "GET",
+            "/homework/evaluation/operations/get",
+            params={"id": homework_id},
+        )
+        return _normalize_homework_item(data)
 
     async def has_material(self, user_id: int, homework_id: int) -> bool:
         client = self._sessions.get_client(user_id)
@@ -55,12 +73,27 @@ class HomeworkService:
             group_id = user_info.current_group_id
             if not group_id and user_info.groups:
                 group_id = user_info.groups[0].id
-        return await client.homework.list_homeworks(
-            page_start=page_start,
-            status=status,
-            type_=type_,
-            group_id=group_id,
-        )
+
+        items: list[HomeworkItem] = []
+        page_size = client.homework_page_size
+        max_pages = client.homework_max_pages
+
+        for page in range(page_start, max_pages + 1):
+            params = {
+                "page": page,
+                "status": status,
+                "type": type_,
+                "group_id": group_id,
+            }
+            data = await client._request("GET", "/homework/operations/list", params=params)
+            if not data:
+                break
+
+            items.extend(_normalize_homework_item(item) for item in data)
+            if len(data) < page_size:
+                break
+
+        return HomeworkList(root=items)
 
     async def create_homework(
         self,
