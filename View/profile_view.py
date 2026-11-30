@@ -1,0 +1,14 @@
+from telebot.async_telebot import AsyncTeleBot
+from telebot.types import Message
+
+from Controllers.profile_controller import ProfileController
+
+from .keyboards import BTN_PROFILE
+
+
+def register_profile_view(bot: AsyncTeleBot, profile: ProfileController) -> None:
+    @bot.message_handler(commands=["profile"])
+    @bot.message_handler(func=lambda m: m.text == BTN_PROFILE)
+    async def cmd_profile(message: Message) -> None:
+        text = await profile.get_profile_summary(message.from_user.id)
+        await bot.send_message(message.chat.id, text)
