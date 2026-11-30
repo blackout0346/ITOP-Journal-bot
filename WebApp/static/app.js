@@ -49,8 +49,36 @@
     stream_name: "Поток",
     age: "Возраст",
     birthday: "Дата рождения",
+    date_birth: "Дата рождения",
+    ful_name: "ФИО",
+    photo_path: "Фото",
+    phones: "Телефоны",
+    links: "Ссылки",
+    has_not_approved_data: "Есть неподтверждённые данные",
     action: "Действие",
     achievements_name: "Достижение",
+    translate_key: "Достижение",
+    is_active: "Получено",
+    achieve_points: "Награда",
+    points_count: "Баллы",
+    short_name_spec: "Краткое название",
+    id_spec: "ID предмета",
+  };
+
+  const ACHIEVEMENT_RU = {
+    achievement_first_homework: "Первое домашнее задание",
+    achievement_homework_5: "5 домашних заданий",
+    achievement_homework_10: "10 домашних заданий",
+    achievement_homework_25: "25 домашних заданий",
+    achievement_homework_50: "50 домашних заданий",
+    achievement_homework_100: "100 домашних заданий",
+    achievement_first_visit: "Первое занятие",
+    achievement_perfect_attendance: "100% посещаемость",
+    achievement_best_mark: "Отличная оценка",
+    achievement_top_group: "Лидер группы",
+    achievement_top_stream: "Лидер потока",
+    achievement_profile_filled: "Заполненный профиль",
+    achievement_first_review: "Первый отзыв",
   };
 
   const QUICK_SECTIONS = [
@@ -445,6 +473,53 @@
     }
   }
 
+  function findTranslation(key, translations) {
+    if (!key) return "Достижение";
+    if (translations && typeof translations === "object") {
+      if (typeof translations[key] === "string" && translations[key].trim()) {
+        return stripTags(translations[key]);
+      }
+      if (translations.ru && typeof translations.ru[key] === "string") {
+        return stripTags(translations.ru[key]);
+      }
+    }
+    if (ACHIEVEMENT_RU[key]) return ACHIEVEMENT_RU[key];
+    return key
+      .replace(/^achievement_/, "")
+      .replace(/_/g, " ")
+      .replace(/^\w/, (c) => c.toUpperCase());
+  }
+
+  function renderAchievements(items, translations) {
+    if (!Array.isArray(items) || items.length === 0) {
+      return `<div class="card"><h3>🏆 Достижения</h3><p class="muted">Нет данных о достижениях.</p></div>`;
+    }
+    const unlockedCount = items.filter((a) => Boolean(a && a.is_active)).length;
+    const sorted = [...items].sort((a, b) => Number(Boolean(b && b.is_active)) - Number(Boolean(a && a.is_active)));
+
+    const cards = sorted
+      .slice(0, 30)
+      .map((a) => {
+        const key = a.translate_key || a.name || "";
+        const title = findTranslation(key, translations);
+        const active = Boolean(a.is_active);
+        const pts = a.achieve_points && a.achieve_points.points_count != null
+          ? a.achieve_points.points_count
+          : a.points_count;
+        return `
+          <div class="card">
+            <div class="lesson-head">
+              <span class="badge">${active ? "✅ Получено" : "🔒 Не получено"}</span>
+              ${pts != null ? `<span>🪙 +${escHtml(pts)}</span>` : ""}
+            </div>
+            <h3>${escHtml(title)}</h3>
+          </div>`;
+      })
+      .join("");
+
+    return `<div class="card"><h3>🏆 Достижения (получено ${unlockedCount} из ${items.length})</h3></div>${cards}`;
+  }
+
   // --- Профиль ---
   async function loadProfile() {
     const box = $("profile-content");
@@ -480,7 +555,7 @@
               </div>`
             : ""
         }
-        ${renderDataCards("Достижения", p.achievements)}
+        ${renderAchievements(p.achievements, p.translations)}
         ${renderDataCards("Настройки профиля", p.settings)}
         ${renderDataCards("Специальности группы", p.group_specs)}
       `;
@@ -493,8 +568,9 @@
               method: "POST",
               body: JSON.stringify({ group_id: Number($("group-select").value) }),
             });
-            $("group-msg").textContent = "✅ Группа изменена.";
             state.academicCache = null;
+            await loadProfile();
+            $("group-msg").textContent = "✅ Группа изменена.";
           } catch (err) {
             $("group-msg").textContent = "❌ " + err.message;
           }

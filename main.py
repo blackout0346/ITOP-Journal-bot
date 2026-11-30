@@ -115,6 +115,7 @@ async def main() -> None:
         counts=count_service,
         monitor=monitor_service,
         sections=sections_controller,
+        public_files=public_files_service,
         dev_user_id=cfg.webapp_dev_user_id,
     )
     webapp_runner = await start_webapp_server(mini_app, cfg.webapp_host, cfg.webapp_port)

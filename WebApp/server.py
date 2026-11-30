@@ -16,6 +16,7 @@ from Services import (
     MetricsService,
     NotAuthorizedError,
     ProfileService,
+    PublicFilesService,
     RatingService,
     ScheduleMonitorService,
     ScheduleService,
@@ -63,6 +64,7 @@ class MiniAppServer:
         counts: CountService,
         monitor: ScheduleMonitorService,
         sections: SectionsController,
+        public_files: PublicFilesService | None = None,
         dev_user_id: int | None = None,
     ) -> None:
         self._bot_token = bot_token
@@ -75,6 +77,7 @@ class MiniAppServer:
         self._counts = counts
         self._monitor = monitor
         self._sections = sections
+        self._public_files = public_files
         self._dev_user_id = dev_user_id
 
     def _get_user_id(self, request: web.Request) -> int | None:
@@ -203,13 +206,27 @@ class MiniAppServer:
     async def get_profile(self, request: web.Request) -> web.Response:
         async def _op(user_id: int) -> dict[str, Any]:
             info = await self._profiles.get_user_info(user_id)
-            group_pos, stream_pos, achievements, settings, history_specs, group_specs = await asyncio.gather(
+            translations_coro = (
+                _safe_optional(self._public_files.get_translations(user_id))
+                if self._public_files is not None
+                else asyncio.sleep(0, result=None)
+            )
+            (
+                group_pos,
+                stream_pos,
+                achievements,
+                settings,
+                history_specs,
+                group_specs,
+                translations,
+            ) = await asyncio.gather(
                 _safe_optional(self._rating.get_group_points(user_id)),
                 _safe_optional(self._rating.get_stream_points(user_id)),
                 _safe_optional(self._profiles.get_student_achievements(user_id)),
                 _safe_optional(self._profiles.get_settings(user_id)),
                 _safe_optional(self._profiles.get_history_specs(user_id)),
                 _safe_optional(self._profiles.get_group_specs(user_id)),
+                translations_coro,
             )
             return {
                 "info": info,
@@ -219,6 +236,7 @@ class MiniAppServer:
                 "settings": settings,
                 "history_specs": history_specs,
                 "group_specs": group_specs,
+                "translations": translations,
                 "notifications": self._monitor.is_enabled(user_id),
             }
 
@@ -228,7 +246,7 @@ class MiniAppServer:
         async def _op(user_id: int) -> Any:
             body = await self._read_json(request)
             group_id = int(body["group_id"])
-            return await self._profiles.change_current_group(user_id, {"id": group_id})
+            return await self._profiles.change_current_group(user_id, {"id_tgroups": group_id})
 
         return await self._run_authed(request, _op)
 

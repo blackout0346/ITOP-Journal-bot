@@ -75,6 +75,6 @@ class ProfileController:
 
     async def change_current_group_text(self, user_id: int, group_id: int) -> str:
         return await run_api_action(
-            lambda: self._profiles.change_current_group(user_id, {"id": group_id}),
+            lambda: self._profiles.change_current_group(user_id, {"id_tgroups": group_id}),
             lambda data: format_data_response(f"Смена текущей группы на #{group_id}", data),
         )
