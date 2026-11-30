@@ -1,37 +1,65 @@
 from top_academy_api.exceptions import TopAcademyAuthError, TopAcademyError
 
 from Services.profile_service import ProfileService
+from Services.schedule_monitor_service import ScheduleMonitorService
 from Services.session_service import SessionService
+
+from .helpers import esc
 
 
 class AuthController:
-    def __init__(self, sessions: SessionService, profiles: ProfileService) -> None:
+    def __init__(
+        self,
+        sessions: SessionService,
+        profiles: ProfileService,
+        monitor: ScheduleMonitorService | None = None,
+    ) -> None:
         self._sessions = sessions
         self._profiles = profiles
+        self._monitor = monitor
 
-    async def login(self, user_id: int, username: str, password: str) -> tuple[bool, str]:
+    async def login(
+        self,
+        user_id: int,
+        username: str,
+        password: str,
+        chat_id: int | None = None,
+    ) -> tuple[bool, str]:
         if not username or not password:
-            return False, "Логин и пароль не могут быть пустыми. Попробуйте /login"
+            return False, "⚠️ Логин и пароль не могут быть пустыми. Попробуйте /login"
 
         try:
             await self._sessions.login(user_id, username, password)
             info = await self._profiles.get_user_info(user_id)
         except TopAcademyAuthError:
-            return False, "Неверный логин или пароль. Попробуйте снова: /login"
+            return False, "❌ Неверный логин или пароль. Попробуйте снова: /login"
         except TopAcademyError as exc:
-            return False, f"Ошибка подключения к Журналу: {exc}"
+            return False, f"⚠️ Ошибка подключения к Журналу: <code>{esc(exc)}</code>"
+
+        notify_note = ""
+        if self._monitor is not None and chat_id is not None:
+            self._monitor.enable(user_id, chat_id)
+            try:
+                await self._monitor.check_user_changes(user_id)
+            except Exception:
+                pass
+            notify_note = "\n🔔 Уведомления об изменении расписания включены (/notify)."
 
         return True, (
-            f"Вход выполнен!\n"
-            f"Студент: {info.full_name}\n"
-            f"Группа: {info.group_name}"
+            "✅ <b>Вход выполнен!</b>\n\n"
+            f"👤 <b>Студент:</b> {esc(info.full_name)}\n"
+            f"🎓 <b>Группа:</b> {esc(info.group_name)}"
+            f"{notify_note}\n\n"
+            "Выберите нужный раздел в меню ниже 👇"
         )
 
     async def logout(self, user_id: int) -> str:
         if not self._sessions.is_authorized(user_id):
-            return "Вы не авторизованы."
+            return "ℹ️ Вы не авторизованы."
+        if self._monitor is not None:
+            self._monitor.clear_user(user_id)
         await self._sessions.logout(user_id)
-        return "Вы вышли из аккаунта. Чтобы войти снова, используйте /login."
+        return "👋 Вы вышли из аккаунта.\nЧтобы войти снова, используйте /login."
 
     def is_authorized(self, user_id: int) -> bool:
         return self._sessions.is_authorized(user_id)

@@ -20,9 +20,15 @@ def _load_dotenv(dotenv_path: Path) -> None:
 @dataclass(frozen=True)
 class Config:
     bot_token: str
+    schedule_check_interval: int = 300
 
 
 def load_config() -> Config:
     _load_dotenv(Path(__file__).resolve().parent / ".env")
     token = os.getenv("BOT_TOKEN", "").strip()
-    return Config(bot_token=token)
+    raw_interval = os.getenv("SCHEDULE_CHECK_INTERVAL", "300").strip()
+    try:
+        interval = max(30, int(raw_interval))
+    except ValueError:
+        interval = 300
+    return Config(bot_token=token, schedule_check_interval=interval)

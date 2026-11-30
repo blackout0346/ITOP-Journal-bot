@@ -4,75 +4,175 @@ from telebot.types import Message
 
 from Controllers.auth_controller import AuthController
 
-from .keyboards import BTN_LOGOUT, main_menu_keyboard, remove_keyboard
+from .keyboards import (
+    BTN_LOGIN,
+    BTN_LOGOUT,
+    login_keyboard,
+    main_menu_keyboard,
+)
+from .ui_helper import ScreenManager
 
 
 class AuthStates(StatesGroup):
-    waiting_login = State()
+    waiting_credentials = State()
     waiting_password = State()
 
 
-def register_auth_view(bot: AsyncTeleBot, auth: AuthController) -> None:
-    @bot.message_handler(commands=["start"])
+def parse_credentials(raw_text: str) -> tuple[str, str] | None:
+    """Извлекает (логин, пароль) из одного сообщения (через перенос строки или пробел)."""
+    text = (raw_text or "").strip()
+    if not text:
+        return None
+
+    if "\n" in text:
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        if len(lines) >= 2:
+            return lines[0], lines[1]
+        text = lines[0] if lines else ""
+
+    parts = text.split(maxsplit=1)
+    if len(parts) == 2:
+        return parts[0].strip(), parts[1].strip()
+    return None
+
+
+async def _finish_login(
+    bot: AsyncTeleBot,
+    auth: AuthController,
+    ui: ScreenManager,
+    message: Message,
+    username: str,
+    password: str,
+) -> None:
+    ok, text = await auth.login(
+        message.from_user.id,
+        username,
+        password,
+        chat_id=message.chat.id,
+    )
+    markup = main_menu_keyboard() if ok else login_keyboard()
+    await ui.show_screen(bot, message.chat.id, text, reply_markup=markup)
+
+
+def register_auth_view(bot: AsyncTeleBot, auth: AuthController, ui: ScreenManager) -> None:
+    @bot.message_handler(commands=["start"], state="*")
     async def cmd_start(message: Message) -> None:
+        await bot.delete_state(message.from_user.id, message.chat.id)
         user_id = message.from_user.id
         if auth.is_authorized(user_id):
-            await bot.send_message(
+            await ui.show_screen(
+                bot,
                 message.chat.id,
-                "Вы уже вошли в Журнал. Выберите раздел на клавиатуре:",
+                "👋 <b>Вы уже вошли в Журнал.</b>\nВыберите нужный раздел на клавиатуре ниже:",
                 reply_markup=main_menu_keyboard(),
+                user_message_id=message.message_id,
             )
             return
 
-        await bot.send_message(
+        await ui.show_screen(
+            bot,
             message.chat.id,
-            "Привет! Я бот Журнала ITTOP Academy.\n"
-            "Для начала работы войдите в свой аккаунт: /login",
-            reply_markup=remove_keyboard(),
+            "👋 <b>Привет! Я бот Журнала ITTOP Academy.</b>\n\n"
+            "Здесь можно смотреть расписание, домашние задания, профиль, рейтинг и получать уведомления об изменениях.\n\n"
+            "Нажмите <b>🔑 Войти</b> или отправьте <code>/login логин пароль</code>.",
+            reply_markup=login_keyboard(),
+            user_message_id=message.message_id,
         )
 
     @bot.message_handler(commands=["cancel"], state="*")
     async def cmd_cancel(message: Message) -> None:
         await bot.delete_state(message.from_user.id, message.chat.id)
-        await bot.send_message(message.chat.id, "Действие отменено.")
-
-    @bot.message_handler(commands=["login"])
-    async def cmd_login(message: Message) -> None:
-        await bot.set_state(message.from_user.id, AuthStates.waiting_login, message.chat.id)
-        await bot.send_message(
+        markup = (
+            main_menu_keyboard()
+            if auth.is_authorized(message.from_user.id)
+            else login_keyboard()
+        )
+        await ui.show_screen(
+            bot,
             message.chat.id,
-            "Введите ваш логин от Журнала (или /cancel для отмены):",
+            "↩️ Действие отменено.",
+            reply_markup=markup,
+            user_message_id=message.message_id,
         )
 
-    @bot.message_handler(state=AuthStates.waiting_login)
-    async def process_login(message: Message) -> None:
-        username = (message.text or "").strip()
-        async with bot.retrieve_data(message.from_user.id, message.chat.id) as data:
-            data["username"] = username
-        await bot.set_state(message.from_user.id, AuthStates.waiting_password, message.chat.id)
-        await bot.send_message(
+    @bot.message_handler(commands=["login"])
+    @bot.message_handler(func=lambda m: m.text == BTN_LOGIN)
+    async def cmd_login(message: Message) -> None:
+        raw = (message.text or "").strip()
+        if raw.startswith("/login"):
+            arg_text = raw.split(maxsplit=1)[1] if len(raw.split(maxsplit=1)) > 1 else ""
+            creds = parse_credentials(arg_text)
+            if creds is not None:
+                await ui.safe_delete(bot, message.chat.id, message.message_id)
+                await bot.delete_state(message.from_user.id, message.chat.id)
+                await _finish_login(bot, auth, ui, message, creds[0], creds[1])
+                return
+
+        await bot.set_state(
+            message.from_user.id,
+            AuthStates.waiting_credentials,
             message.chat.id,
-            "Введите пароль (сообщение с паролем будет удалено):",
+        )
+        await ui.show_screen(
+            bot,
+            message.chat.id,
+            "🔑 <b>Форма входа в Журнал</b>\n\n"
+            "Отправьте <b>логин и пароль одним сообщением</b> "
+            "(через пробел или с новой строки):\n"
+            "<code>логин пароль</code>\n\n"
+            "<i>Сообщение с паролем будет автоматически удалено.</i>\n"
+            "Для отмены: /cancel",
+            user_message_id=message.message_id,
+        )
+
+    @bot.message_handler(state=AuthStates.waiting_credentials)
+    async def process_credentials(message: Message) -> None:
+        raw = (message.text or "").strip()
+        creds = parse_credentials(raw)
+        if creds is not None:
+            await ui.safe_delete(bot, message.chat.id, message.message_id)
+            await bot.delete_state(message.from_user.id, message.chat.id)
+            await _finish_login(bot, auth, ui, message, creds[0], creds[1])
+            return
+
+        if not raw:
+            await ui.show_screen(
+                bot,
+                message.chat.id,
+                "⚠️ Пустое сообщение. Введите <code>логин пароль</code> или /cancel.",
+                user_message_id=message.message_id,
+            )
+            return
+
+        async with bot.retrieve_data(message.from_user.id, message.chat.id) as data:
+            data["username"] = raw
+        await bot.set_state(message.from_user.id, AuthStates.waiting_password, message.chat.id)
+        await ui.show_screen(
+            bot,
+            message.chat.id,
+            "🔐 Теперь введите <b>пароль</b> (сообщение будет автоматически удалено):",
+            user_message_id=message.message_id,
         )
 
     @bot.message_handler(state=AuthStates.waiting_password)
     async def process_password(message: Message) -> None:
         password = (message.text or "").strip()
-        try:
-            await bot.delete_message(message.chat.id, message.message_id)
-        except Exception:
-            pass
+        await ui.safe_delete(bot, message.chat.id, message.message_id)
 
         async with bot.retrieve_data(message.from_user.id, message.chat.id) as data:
             username = data.get("username", "")
 
         await bot.delete_state(message.from_user.id, message.chat.id)
-        ok, text = await auth.login(message.from_user.id, username, password)
-        markup = main_menu_keyboard() if ok else remove_keyboard()
-        await bot.send_message(message.chat.id, text, reply_markup=markup)
+        await _finish_login(bot, auth, ui, message, username, password)
 
     @bot.message_handler(commands=["logout"])
     @bot.message_handler(func=lambda m: m.text == BTN_LOGOUT)
     async def cmd_logout(message: Message) -> None:
         text = await auth.logout(message.from_user.id)
-        await bot.send_message(message.chat.id, text, reply_markup=remove_keyboard())
+        await ui.show_screen(
+            bot,
+            message.chat.id,
+            text,
+            reply_markup=login_keyboard(),
+            user_message_id=message.message_id,
+        )

@@ -1,4 +1,6 @@
 import asyncio
+import contextlib
+import logging
 
 from telebot.async_telebot import AsyncTeleBot
 from telebot.asyncio_filters import StateFilter
@@ -6,19 +8,39 @@ from telebot.asyncio_storage import StateMemoryStorage
 
 from config import load_config
 from Controllers import (
+    AcademicController,
     AuthController,
     HomeworkController,
+    NotificationController,
     ProfileController,
     ScheduleController,
+    SectionsController,
 )
 from Services import (
+    ContactsService,
+    CountService,
+    FeedbackService,
     HomeworkService,
+    LibraryService,
+    MetricsService,
+    NewsService,
+    PaymentService,
+    PortfolioService,
     ProfileService,
+    PublicFilesService,
     RatingService,
+    ScheduleMonitorService,
     ScheduleService,
     SessionService,
+    SignalService,
 )
-from View import register_views
+from View import register_views, setup_bot_commands
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+)
+logger = logging.getLogger(__name__)
 
 
 async def main() -> None:
@@ -26,34 +48,81 @@ async def main() -> None:
     if not cfg.bot_token:
         raise RuntimeError("Не задан токен бота. Установите переменную окружения BOT_TOKEN.")
 
-    bot = AsyncTeleBot(cfg.bot_token, state_storage=StateMemoryStorage())
+    bot = AsyncTeleBot(
+        cfg.bot_token,
+        parse_mode="HTML",
+        state_storage=StateMemoryStorage(),
+    )
     bot.add_custom_filter(StateFilter(bot))
 
-    # 1. Инициализируем Services (бизнес-логика и сессии студентов)
+    # 1. Инициализируем Services (все модули API Top Academy)
     session_service = SessionService()
     profile_service = ProfileService(session_service)
     schedule_service = ScheduleService(session_service)
     homework_service = HomeworkService(session_service)
+    metrics_service = MetricsService(session_service)
     rating_service = RatingService(session_service)
+    count_service = CountService(session_service)
+    library_service = LibraryService(session_service)
+    payment_service = PaymentService(session_service)
+    portfolio_service = PortfolioService(session_service)
+    contacts_service = ContactsService(session_service)
+    feedback_service = FeedbackService(session_service)
+    news_service = NewsService(session_service)
+    signal_service = SignalService(session_service)
+    public_files_service = PublicFilesService(session_service)
+    monitor_service = ScheduleMonitorService(session_service, schedule_service)
 
     # 2. Инициализируем Controllers
-    auth_controller = AuthController(session_service, profile_service)
+    auth_controller = AuthController(session_service, profile_service, monitor_service)
     profile_controller = ProfileController(profile_service, rating_service)
     schedule_controller = ScheduleController(schedule_service)
     homework_controller = HomeworkController(homework_service)
+    academic_controller = AcademicController(metrics_service, rating_service, count_service)
+    sections_controller = SectionsController(
+        sessions=session_service,
+        profiles=profile_service,
+        schedule=schedule_service,
+        homeworks=homework_service,
+        metrics=metrics_service,
+        rating=rating_service,
+        counts=count_service,
+        library=library_service,
+        payment=payment_service,
+        portfolio=portfolio_service,
+        contacts=contacts_service,
+        feedback=feedback_service,
+        news=news_service,
+        signal=signal_service,
+        public_files=public_files_service,
+    )
+    notification_controller = NotificationController(
+        monitor_service,
+        interval_seconds=cfg.schedule_check_interval,
+    )
 
-    # 3. Регистрируем Views в боте
+    # 3. Регистрируем Views и меню команд в боте
     register_views(
         bot=bot,
         auth_controller=auth_controller,
         profile_controller=profile_controller,
         schedule_controller=schedule_controller,
         homework_controller=homework_controller,
+        notification_controller=notification_controller,
+        academic_controller=academic_controller,
+        sections_controller=sections_controller,
     )
+    await setup_bot_commands(bot)
 
+    # 4. Запускаем фоновую проверку изменений расписания
+    logger.info("Бот запущен (polling)...")
+    monitor_task = asyncio.create_task(notification_controller.run_polling_loop(bot))
     try:
         await bot.infinity_polling()
     finally:
+        monitor_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await monitor_task
         await session_service.close_all()
 
 
