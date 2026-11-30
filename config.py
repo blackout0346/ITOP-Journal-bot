@@ -29,7 +29,7 @@ class Config:
 
 def load_config() -> Config:
     _load_dotenv(Path(__file__).resolve().parent / ".env")
-    token = os.getenv("BOT_TOKEN", "").strip()
+    token = os.getenv("BOT_TOKEN", "").strip().strip('"').strip("'")
 
     raw_interval = os.getenv("SCHEDULE_CHECK_INTERVAL", "300").strip()
     try:

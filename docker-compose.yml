@@ -1,0 +1,11 @@
+services:
+  tgbot-ittop:
+    build: .
+    container_name: tgbot-ittop
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      WEBAPP_HOST: "0.0.0.0"
+    ports:
+      - "127.0.0.1:8080:8080"
