@@ -1,4 +1,4 @@
-# TgBotITTOPJournal
+# ITOP-Journal-bot
 
 Telegram-бот и **Telegram Mini App** для электронного журнала **ITTOP Academy** (`journal.top-academy.ru`) на базе `pyTelegramBotAPI` (`AsyncTeleBot`), `aiohttp` и `ittop-academy-api`.
 
