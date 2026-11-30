@@ -508,3 +508,88 @@ textarea {
 .schedule-table tr:last-child td {
   border-bottom: none;
 }
+
+.week-grid-wrap {
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.week-grid {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: separate;
+  border-spacing: 8px 6px;
+  table-layout: fixed;
+}
+
+.week-day-head {
+  background: #2f7d8c;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.week-day-head span {
+  display: block;
+  font-weight: 700;
+}
+
+.week-slot-num {
+  width: 34px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--hint);
+  vertical-align: middle;
+}
+
+.week-cell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  vertical-align: top;
+  height: 76px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.week-cell.empty {
+  background: rgba(148, 163, 184, 0.04);
+  height: 44px;
+}
+
+.week-lesson-time {
+  color: var(--hint);
+  font-size: 11px;
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+
+.week-lesson-subj {
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.week-lesson-meta {
+  color: var(--hint);
+  font-size: 11px;
+}
+
+.month-day-num {
+  font-weight: 700;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: #60a5fa;
+}
+
+.month-mini-item {
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+  margin-top: 4px;
+}
