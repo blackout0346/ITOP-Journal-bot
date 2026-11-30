@@ -36,8 +36,7 @@ def main_menu_keyboard(webapp_url: str = "") -> ReplyKeyboardMarkup:
         kb.row(KeyboardButton(BTN_MINI_APP, web_app=WebAppInfo(webapp_url)))
     kb.row(KeyboardButton(BTN_TODAY), KeyboardButton(BTN_TOMORROW))
     kb.row(KeyboardButton(BTN_HOMEWORK), KeyboardButton(BTN_PROFILE))
-    kb.row(KeyboardButton(BTN_SECTIONS), KeyboardButton(BTN_NOTIFICATIONS))
-    kb.row(KeyboardButton(BTN_LOGOUT))
+    kb.row(KeyboardButton(BTN_NOTIFICATIONS), KeyboardButton(BTN_LOGOUT))
     return kb
 
 

@@ -284,7 +284,7 @@ textarea {
   right: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   background: var(--surface);
   border-top: 1px solid var(--border);
   padding: 6px 4px;
@@ -475,4 +475,36 @@ textarea {
 .check-row input[type="checkbox"] {
   width: 16px;
   height: 16px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 520px;
+}
+
+.schedule-table th,
+.schedule-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.schedule-table th {
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.schedule-table tr:last-child td {
+  border-bottom: none;
 }

@@ -17,14 +17,3 @@ def register_notification_view(
     async def cmd_notify(message: Message) -> None:
         text = await notifications.toggle(message.from_user.id, message.chat.id)
         await ui.show_screen(bot, message.chat.id, text, user_message_id=message.message_id)
-
-    @bot.message_handler(commands=["test_notify"])
-    async def cmd_test_notify(message: Message) -> None:
-        await ui.safe_delete(bot, message.chat.id, message.message_id)
-        err_text = await notifications.send_test_notification(
-            bot,
-            message.from_user.id,
-            message.chat.id,
-        )
-        if err_text:
-            await bot.send_message(message.chat.id, err_text)

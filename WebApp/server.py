@@ -260,6 +260,30 @@ class MiniAppServer:
                 target = today + timedelta(days=1)
                 items = await self._schedule.get_day(user_id, target)
                 return {"mode": mode, "date": target.isoformat(), "items": items}
+            if mode == "week":
+                monday = today - timedelta(days=today.weekday())
+                sunday = monday + timedelta(days=6)
+                items = await _safe_optional(
+                    self._schedule.get_by_date_range(user_id, monday, sunday)
+                )
+                if not isinstance(items, list):
+                    days = await asyncio.gather(
+                        *(
+                            _safe_optional(self._schedule.get_day(user_id, monday + timedelta(days=i)))
+                            for i in range(7)
+                        )
+                    )
+                    merged = []
+                    for day_items in days:
+                        if day_items:
+                            merged.extend(list(day_items))
+                    items = merged
+                return {
+                    "mode": mode,
+                    "date_start": monday.isoformat(),
+                    "date_end": sunday.isoformat(),
+                    "items": items,
+                }
             if mode == "month":
                 target_str = request.query.get("date") or today.isoformat()
                 items = await self._schedule.get_month(user_id, target_str)
@@ -282,29 +306,28 @@ class MiniAppServer:
 
     async def get_homeworks(self, request: web.Request) -> web.Response:
         async def _op(user_id: int) -> dict[str, Any]:
-            status = int(request.query.get("status", "0"))
+            status = int(request.query.get("status", "3"))
             items = await self._homeworks.list_homeworks(user_id, status=status)
-            counters, tags, group_history = await asyncio.gather(
-                _safe_optional(self._homeworks.get_counters(user_id)),
-                _safe_optional(self._homeworks.get_evaluation_tags(user_id)),
-                _safe_optional(self._homeworks.get_group_history(user_id)),
-            )
-            return {
-                "items": items,
-                "counters": counters,
-                "tags": tags,
-                "group_history": group_history,
-            }
+            return {"items": items, "status": status}
 
         return await self._run_authed(request, _op)
 
     async def get_homework_detail(self, request: web.Request) -> web.Response:
         async def _op(user_id: int) -> dict[str, Any]:
             hw_id = int(request.match_info["id"])
+            pref_status = request.query.get("status")
             info = await _safe_optional(self._homeworks.get_info(user_id, hw_id))
             if info is None:
-                items = await self._homeworks.list_homeworks(user_id, status=0)
-                info = next((item for item in items if item.id == hw_id), None)
+                statuses = [3, 0, 2, 5, 1]
+                if pref_status is not None and pref_status.lstrip("-").isdigit():
+                    st = int(pref_status)
+                    statuses = [st] + [s for s in statuses if s != st]
+                for st in statuses:
+                    items = await _safe_optional(self._homeworks.list_homeworks(user_id, status=st))
+                    if items:
+                        info = next((item for item in items if item.id == hw_id), None)
+                        if info is not None:
+                            break
             if info is None:
                 raise ValueError(f"Задание #{hw_id} не найдено")
             has_mat, tags = await asyncio.gather(

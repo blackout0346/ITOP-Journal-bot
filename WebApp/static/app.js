@@ -6,25 +6,38 @@
   }
 
   const LABELS = {
-    id: "ID",
+    id: "Номер",
     date: "Дата",
+    date_visit: "Дата занятия",
+    date_lesson: "Дата урока",
     name: "Название",
     title: "Заголовок",
     theme: "Тема",
+    lesson_theme: "Тема урока",
     subject: "Предмет",
     subject_name: "Предмет",
     name_spec: "Предмет",
-    spec_name: "Специальность",
+    spec_name: "Предмет",
+    short_name_spec: "Краткое название",
+    id_spec: "Код предмета",
     teacher_name: "Преподаватель",
+    teach_name: "Преподаватель",
     fio_teach: "Преподаватель",
     room_name: "Кабинет",
     lesson: "Пара",
     started_at: "Начало",
     finished_at: "Конец",
     points: "Баллы",
-    previous_points: "Пред. баллы",
+    previous_points: "Прошлый период",
     current_point: "Баллы",
+    point_types_id: "Тип баллов",
     mark: "Оценка",
+    grade: "Оценка",
+    mark_work: "Оценка за работу",
+    mark_homework: "Оценка за ДЗ",
+    mark_control: "Контрольная",
+    mark_exam: "Экзамен",
+    was_present: "Присутствие",
     amount: "Сумма / баллы",
     status: "Статус",
     comment: "Комментарий",
@@ -33,12 +46,21 @@
     creation_time: "Создано",
     overdue_time: "Просрочено",
     full_name: "ФИО",
+    ful_name: "ФИО",
     position: "Позиция",
     count: "Количество",
     counter: "Количество",
-    counter_type: "Тип счётчика",
+    counter_type: "Раздел",
+    total: "Всего",
+    visited: "Посещено",
+    absent: "Пропущено",
+    late: "Опоздания",
+    percent: "Процент",
+    has_rasp: "Есть расписание",
     email: "Email",
     phone: "Телефон",
+    phones: "Телефоны",
+    links: "Ссылки",
     address: "Адрес",
     url: "Ссылка",
     link: "Ссылка",
@@ -50,19 +72,19 @@
     age: "Возраст",
     birthday: "Дата рождения",
     date_birth: "Дата рождения",
-    ful_name: "ФИО",
     photo_path: "Фото",
-    phones: "Телефоны",
-    links: "Ссылки",
-    has_not_approved_data: "Есть неподтверждённые данные",
+    has_not_approved_data: "Неподтверждённые данные",
     action: "Действие",
+    achievements_id: "Достижение",
     achievements_name: "Достижение",
     translate_key: "Достижение",
     is_active: "Получено",
     achieve_points: "Награда",
     points_count: "Баллы",
-    short_name_spec: "Краткое название",
-    id_spec: "ID предмета",
+    exam_name: "Экзамен",
+    page_counters: "Счётчики страниц",
+    library_count: "Библиотека",
+    homework_count: "Домашние задания",
   };
 
   const ACHIEVEMENT_RU = {
@@ -81,34 +103,21 @@
     achievement_first_review: "Первый отзыв",
   };
 
-  const QUICK_SECTIONS = [
-    ["library.list_", "Библиотека"],
-    ["library.list_all", "Вся библиотека"],
-    ["library.get_opened_interview", "Интервью"],
-    ["library.quizzes_academic_debt", "Академ. долги"],
-    ["payment.get_schedule", "График оплат"],
-    ["payment.get_history", "История оплат"],
-    ["payment.get_index", "Платежи (сводка)"],
-    ["payment.download_requisites", "Реквизиты"],
-    ["portfolio.list_", "Портфолио"],
-    ["portfolio.get_history", "История портфолио"],
-    ["news.get_latest", "Новости"],
-    ["news.count_unread", "Непрочит. новости"],
-    ["story.get_stories", "Истории"],
-    ["reviews.list_", "Отзывы"],
-    ["feedback.get_evaluate_lesson_list", "Оценить уроки"],
-    ["signal.list_", "Сигналы"],
-    ["signal.problems_list", "Список проблем"],
-    ["contacts.get_contacts", "Контакты"],
-    ["public.get_languages", "Языки"],
-    ["public.get_cities", "Города"],
+  const DEFAULT_HW_TAGS = [
+    "Всё круто!",
+    "Всё понятно!",
+    "Скучно!(",
+    "Задание слишком сложное",
+    "Мне нравится",
+    "Не понятно, но нужно было сделать",
+    "Задание слишком простое",
   ];
 
   const state = {
     authorized: false,
     notifications: false,
     academicCache: null,
-    hwTab: "list",
+    hwTab: "3",
     schTab: "day",
     acTab: "leaders",
   };
@@ -173,12 +182,15 @@
       }
       if (typeof v === "object") {
         const sub = Array.isArray(v)
-          ? `${v.length} эл.`
+          ? `Количество: ${v.length}`
           : Object.entries(v)
+              .filter(([, sv]) => sv !== null && sv !== undefined && sv !== "")
               .slice(0, 4)
               .map(([sk, sv]) => `${labelFor(sk)}: ${formatScalar(sv)}`)
               .join(" · ");
-        rows.push(`<div class="kv-row"><span class="kv-key">${escHtml(labelFor(k))}</span><span class="kv-val">${escHtml(sub || "—")}</span></div>`);
+        if (sub) {
+          rows.push(`<div class="kv-row"><span class="kv-key">${escHtml(labelFor(k))}</span><span class="kv-val">${escHtml(sub)}</span></div>`);
+        }
       } else {
         rows.push(`<div class="kv-row"><span class="kv-key">${escHtml(labelFor(k))}</span><span class="kv-val">${escHtml(formatScalar(v))}</span></div>`);
       }
@@ -195,16 +207,18 @@
       const cards = slice
         .map((item, idx) => {
           if (item && typeof item === "object") {
-            return `<div class="card"><div class="badge">#${idx + 1}</div>${renderKvRows(item, skipKeys)}</div>`;
+            const inner = renderKvRows(item, skipKeys);
+            return inner ? `<div class="card">${inner}</div>` : "";
           }
           return `<div class="card">${idx + 1}. ${escHtml(formatScalar(item))}</div>`;
         })
+        .filter(Boolean)
         .join("");
       const more = data.length > 30 ? `<p class="muted">Показаны первые 30 из ${data.length}</p>` : "";
       return `<div class="card"><h3>${escHtml(title)} (${data.length})</h3></div>${cards}${more}`;
     }
     if (typeof data === "object") {
-      return `<div class="card"><h3>${escHtml(title)}</h3>${renderKvRows(data, skipKeys) || '<p class="muted">Пусто</p>'}</div>`;
+      return `<div class="card"><h3>${escHtml(title)}</h3>${renderKvRows(data, skipKeys) || '<p class="muted">Нет данных.</p>'}</div>`;
     }
     return `<div class="card"><h3>${escHtml(title)}</h3><p>${escHtml(formatScalar(data))}</p></div>`;
   }
@@ -214,7 +228,7 @@
     if (tg && tg.initData) {
       headers["X-Telegram-Init-Data"] = tg.initData;
     }
-    if (options.body && !headers["Content-Type"]) {
+    if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"]) {
       headers["Content-Type"] = "application/json";
     }
     const resp = await fetch(path, { ...options, headers });
@@ -275,6 +289,51 @@
   }
 
   // --- Расписание ---
+  function renderScheduleTable(title, items) {
+    if (!Array.isArray(items) || items.length === 0) {
+      return `<div class="card"><h3>${escHtml(title)}</h3><p class="muted">Занятий на выбранный период нет.</p></div>`;
+    }
+    const sorted = [...items].sort((a, b) => {
+      const da = String(a.date || "");
+      const db = String(b.date || "");
+      if (da !== db) return da.localeCompare(db);
+      return (a.lesson || 0) - (b.lesson || 0);
+    });
+    const rows = sorted
+      .map(
+        (item) => `
+        <tr>
+          <td>${escHtml(item.date || "—")}</td>
+          <td>${escHtml(item.lesson ?? "—")}</td>
+          <td style="white-space:nowrap">${escHtml(item.started_at || "")}–${escHtml(item.finished_at || "")}</td>
+          <td><strong>${escHtml(item.subject_name || "—")}</strong></td>
+          <td>${escHtml(item.room_name || "—")}</td>
+          <td>${escHtml(item.teacher_name || "—")}</td>
+        </tr>`
+      )
+      .join("");
+
+    return `
+      <div class="card">
+        <h3>${escHtml(title)}</h3>
+        <div class="table-wrap">
+          <table class="schedule-table">
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th>Пара</th>
+                <th>Время</th>
+                <th>Предмет</th>
+                <th>Каб.</th>
+                <th>Преподаватель</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
   async function loadSchedule(mode = state.schTab) {
     state.schTab = mode;
     const box = $("schedule-content");
@@ -292,12 +351,20 @@
     try {
       const res = await api(url);
       const items = res.items || [];
+      if (mode === "week") {
+        box.innerHTML = renderScheduleTable(`Расписание на неделю (${res.date_start} — ${res.date_end})`, items);
+        return;
+      }
+      if (mode === "month") {
+        box.innerHTML = renderScheduleTable("Расписание на месяц", items);
+        return;
+      }
       if (mode === "events" || mode === "range") {
         box.innerHTML = renderDataCards("Расписание", items);
         return;
       }
       if (!Array.isArray(items) || items.length === 0) {
-        box.innerHTML = `<div class="card"><h3>Занятий нет</h3><p class="muted">На выбранный период пар не найдено.</p></div>`;
+        box.innerHTML = `<div class="card"><h3>Занятий нет</h3><p class="muted">На выбранный день пар не найдено.</p></div>`;
         return;
       }
       const sorted = [...items].sort((a, b) => (a.lesson || 0) - (b.lesson || 0));
@@ -322,32 +389,19 @@
   }
 
   // --- Домашки ---
-  async function loadHomework(sub = state.hwTab) {
-    state.hwTab = sub;
+  async function loadHomework(status = state.hwTab) {
+    state.hwTab = String(status);
     const box = $("homework-content");
-    box.innerHTML = `<div class="card"><p class="muted">Загрузка...</p></div>`;
+    box.innerHTML = `<div class="card"><p class="muted">Загрузка заданий...</p></div>`;
     try {
-      const data = await api("/api/homework");
-      if (sub === "counters") {
-        box.innerHTML = renderDataCards("Счётчики ДЗ", data.counters);
-        return;
-      }
-      if (sub === "tags") {
-        box.innerHTML = renderDataCards("Теги оценки ДЗ", data.tags);
-        return;
-      }
-      if (sub === "history") {
-        box.innerHTML = renderDataCards("История групп ДЗ", data.group_history);
-        return;
-      }
-
+      const data = await api(`/api/homework?status=${encodeURIComponent(state.hwTab)}`);
       const items = data.items || [];
       if (!items.length) {
-        box.innerHTML = `<div class="card"><h3>Заданий нет</h3><p class="muted">Активных домашних заданий не найдено.</p></div>`;
+        box.innerHTML = `<div class="card"><h3>Заданий нет</h3><p class="muted">В этой вкладке домашних заданий не найдено.</p></div>`;
         return;
       }
       box.innerHTML = items
-        .slice(0, 25)
+        .slice(0, 30)
         .map(
           (hw) => `
           <div class="card">
@@ -377,20 +431,10 @@
     }
   }
 
-  const DEFAULT_HW_TAGS = [
-    "Всё круто!",
-    "Всё понятно!",
-    "Скучно!(",
-    "Задание слишком сложное",
-    "Мне нравится",
-    "Не понятно, но нужно было сделать",
-    "Задание слишком простое",
-  ];
-
   async function openHomeworkModal(hwId) {
     openModal("Загрузка домашнего задания", `<p class="muted">Загрузка...</p>`);
     try {
-      const res = await api(`/api/homework/${hwId}`);
+      const res = await api(`/api/homework/${hwId}?status=${encodeURIComponent(state.hwTab)}`);
       const hw = res.info || {};
       const apiTags = Array.isArray(res.tags)
         ? res.tags.map((t) => (typeof t === "string" ? t : t.name || t.title || "")).filter(Boolean)
@@ -555,7 +599,7 @@
           }
 
           $("hw-modal-msg").textContent = "✅ Домашнее задание отправлено!";
-          await loadHomework("list");
+          await loadHomework(state.hwTab);
         } catch (err) {
           $("hw-modal-msg").textContent = "❌ " + err.message;
         } finally {
@@ -570,7 +614,7 @@
             body: JSON.stringify({ id: Number(hwId) }),
           });
           $("hw-modal-msg").textContent = "🗑 Ответ/черновик удалён.";
-          await loadHomework("list");
+          await loadHomework(state.hwTab);
         } catch (err) {
           $("hw-modal-msg").textContent = "❌ " + err.message;
         }
@@ -624,28 +668,26 @@
         renderLeaders("🏆 Лидеры потока", d.stream_leaders);
     } else if (sub === "exams") {
       box.innerHTML =
-        renderDataCards("Предстоящие экзамены", d.future_exams) +
-        renderDataCards("Экзамены студента", d.student_exams);
+        renderDataCards("Предстоящие экзамены", d.future_exams, ["id", "id_spec", "id_teach"]) +
+        renderDataCards("Экзамены студента", d.student_exams, ["id", "id_spec"]);
     } else if (sub === "visits") {
       box.innerHTML =
-        renderDataCards("Посещения и оценки", d.student_visits) +
+        renderDataCards("Посещения и оценки", d.student_visits, ["id", "id_spec", "id_teach"]) +
         renderDataCards("Статистика посещаемости", d.attendance_statistic);
     } else if (sub === "metrics") {
       box.innerHTML =
-        renderDataCards("Средний балл", d.average_grade) +
-        renderDataCards("Посещаемость (график)", d.attendance) +
-        renderDataCards("График прогресса", d.progress_chart) +
-        renderDataCards("Активность", d.activity);
+        renderDataCards("Средний балл", d.average_grade, ["has_rasp"]) +
+        renderDataCards("Посещаемость по датам", d.attendance, ["has_rasp"]) +
+        renderDataCards("График прогресса", d.progress_chart, ["has_rasp"]) +
+        renderDataCards("Активность и достижения", d.activity, ["point_types_id", "achievements_id"]);
     } else {
       box.innerHTML =
         renderDataCards("Академическая успеваемость", d.academic_performance) +
         renderDataCards("Четвертные оценки", d.quarterly_grades) +
         renderDataCards("Учебный план", d.plan_url) +
-        renderDataCards("Счётчики", {
-          page_counters: d.page_counters,
-          library_count: d.library_count,
-          homework_count: d.homework_count,
-        });
+        renderDataCards("Счётчики страниц", d.page_counters) +
+        renderDataCards("Материалы библиотеки", d.library_count) +
+        renderDataCards("Счётчики домашних заданий", d.homework_count);
     }
   }
 
@@ -704,12 +746,8 @@
       const p = await api("/api/profile");
       const info = p.info || {};
       const coins = (info.gaming_points || []).reduce((acc, x) => acc + (x.points || 0), 0);
-      const groups = info.groups || [];
-      const groupOptions = groups
-        .map((g) => `<option value="${g.id}" ${g.id === info.current_group_id ? "selected" : ""}>${escHtml(g.name)} (ID ${g.id})</option>`)
-        .join("");
-
       const photoUrl = info.photo || (p.settings && p.settings.photo_path) || "";
+
       box.innerHTML = `
         <div class="card">
           <div class="profile-head">
@@ -724,79 +762,12 @@
           ${p.group_points ? `<div class="kv-row"><span class="kv-key">Место в группе</span><span class="kv-val">#${escHtml(p.group_points.studentPosition)}</span></div>` : ""}
           ${p.stream_points ? `<div class="kv-row"><span class="kv-key">Место в потоке</span><span class="kv-val">#${escHtml(p.stream_points.studentPosition)}</span></div>` : ""}
         </div>
-        ${
-          groups.length
-            ? `<div class="card">
-                <h3>Смена текущей группы</h3>
-                <div class="row-gap">
-                  <select id="group-select">${groupOptions}</select>
-                  <button id="btn-change-group" class="btn primary small" type="button">Применить</button>
-                </div>
-                <div id="group-msg" class="muted" style="margin-top:6px"></div>
-              </div>`
-            : ""
-        }
         ${renderAchievements(p.achievements, p.translations)}
-        ${renderDataCards("Настройки профиля", p.settings, ["photo_path"])}
-        ${renderDataCards("Специальности группы", p.group_specs)}
+        ${renderDataCards("Настройки профиля", p.settings, ["photo_path", "id"])}
+        ${renderDataCards("Специальности группы", p.group_specs, ["id", "id_spec"])}
       `;
-
-      const changeBtn = $("btn-change-group");
-      if (changeBtn) {
-        changeBtn.addEventListener("click", async () => {
-          try {
-            await api("/api/profile/group", {
-              method: "POST",
-              body: JSON.stringify({ group_id: Number($("group-select").value) }),
-            });
-            state.academicCache = null;
-            await loadProfile();
-            $("group-msg").textContent = "✅ Группа изменена.";
-          } catch (err) {
-            $("group-msg").textContent = "❌ " + err.message;
-          }
-        });
-      }
     } catch (err) {
       box.innerHTML = `<div class="error-box">${escHtml(err.message)}</div>`;
-    }
-  }
-
-  // --- Все разделы и консоль методов ---
-  async function initSections() {
-    const chips = $("sections-buttons");
-    chips.innerHTML = QUICK_SECTIONS.map(
-      ([method, label]) => `<button class="chip-btn" data-api-quick="${method}" type="button">${escHtml(label)}</button>`
-    ).join("");
-
-    chips.querySelectorAll("[data-api-quick]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        chips.querySelectorAll(".chip-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        await runApiCall(btn.dataset.apiQuick, {});
-      });
-    });
-
-    try {
-      const data = await api("/api/methods");
-      const methods = data.methods || [];
-      $("api-method-select").innerHTML = methods
-        .map((m) => `<option value="${escHtml(m)}">${escHtml(m)}</option>`)
-        .join("");
-    } catch (_) {}
-  }
-
-  async function runApiCall(method, params) {
-    const out = $("sections-content");
-    out.innerHTML = `<div class="card"><p class="muted">Выполнение ${escHtml(method)}...</p></div>`;
-    try {
-      const data = await api("/api/call", {
-        method: "POST",
-        body: JSON.stringify({ method, params }),
-      });
-      out.innerHTML = renderDataCards(method, data);
-    } catch (err) {
-      out.innerHTML = `<div class="error-box">${escHtml(err.message)}</div>`;
     }
   }
 
@@ -886,23 +857,7 @@
     });
   });
 
-  $("btn-api-run").addEventListener("click", async () => {
-    const method = $("api-method-select").value;
-    const raw = $("api-params-input").value.trim();
-    let params = {};
-    if (raw) {
-      try {
-        params = JSON.parse(raw);
-      } catch {
-        $("sections-content").innerHTML = `<div class="error-box">Некорректный JSON в параметрах.</div>`;
-        return;
-      }
-    }
-    await runApiCall(method, params);
-  });
-
   async function bootstrap() {
-    await initSections();
     try {
       const status = await api("/api/auth/status");
       state.notifications = Boolean(status.notifications);

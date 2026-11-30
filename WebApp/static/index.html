@@ -47,6 +47,7 @@
         <div class="seg-bar">
           <button class="seg-btn active" data-sch="day">Сегодня</button>
           <button class="seg-btn" data-sch="tomorrow">Завтра</button>
+          <button class="seg-btn" data-sch="week">Неделя</button>
           <button class="seg-btn" data-sch="month">Месяц</button>
           <button class="seg-btn" data-sch="events">События</button>
           <button class="seg-btn" data-sch="range">Период</button>
@@ -64,15 +65,15 @@
       <!-- Вкладка: Домашки -->
       <section id="tab-homework" class="tab-panel">
         <div class="seg-bar">
-          <button class="seg-btn active" data-hw="list">Задания</button>
-          <button class="seg-btn" data-hw="counters">Счётчики</button>
-          <button class="seg-btn" data-hw="tags">Теги</button>
-          <button class="seg-btn" data-hw="history">Группы</button>
+          <button class="seg-btn active" data-hw="3">Текущее</button>
+          <button class="seg-btn" data-hw="0">Просроченные</button>
+          <button class="seg-btn" data-hw="2">Проверяются</button>
+          <button class="seg-btn" data-hw="5">Удалённые</button>
         </div>
         <div id="homework-content" class="content-list"></div>
       </section>
 
-      <!-- Вкладка: Успеваемость -->
+      <!-- Вкладка: Учёба -->
       <section id="tab-academic" class="tab-panel">
         <div class="seg-bar wrap">
           <button class="seg-btn active" data-ac="leaders">Рейтинг</button>
@@ -87,29 +88,6 @@
       <!-- Вкладка: Профиль -->
       <section id="tab-profile" class="tab-panel">
         <div id="profile-content" class="content-list"></div>
-      </section>
-
-      <!-- Вкладка: Все разделы API -->
-      <section id="tab-sections" class="tab-panel">
-        <div class="card">
-          <h3>Разделы Журнала</h3>
-          <div id="sections-buttons" class="chip-grid"></div>
-        </div>
-        <details class="card">
-          <summary style="cursor:pointer;font-weight:600">⚙️ Дополнительно: ручной вызов метода API</summary>
-          <div class="form" style="margin-top:10px">
-            <label class="field">
-              <span>Метод</span>
-              <select id="api-method-select"></select>
-            </label>
-            <label class="field">
-              <span>Параметры (необязательно, JSON-объект)</span>
-              <input id="api-params-input" type="text" placeholder='например {"id_": 123}' />
-            </label>
-            <button id="btn-api-run" class="btn primary small" type="button">Выполнить</button>
-          </div>
-        </details>
-        <div id="sections-content" class="content-list"></div>
       </section>
     </main>
 
@@ -129,7 +107,6 @@
       <button class="nav-btn" data-tab="homework">📚<span>ДЗ</span></button>
       <button class="nav-btn" data-tab="academic">📊<span>Учёба</span></button>
       <button class="nav-btn" data-tab="profile">👤<span>Профиль</span></button>
-      <button class="nav-btn" data-tab="sections">🗂<span>Разделы</span></button>
     </nav>
   </div>
 

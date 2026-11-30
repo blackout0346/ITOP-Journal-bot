@@ -58,34 +58,6 @@ class ScheduleMonitorService:
         self._subscriptions.pop(user_id, None)
         self._drop_user_snapshots(user_id)
 
-    def inject_test_snapshot(self, user_id: int) -> None:
-        """Подменяет прошлый снимок на сегодня для проверки уведомлений."""
-        today = date.today()
-        key = (user_id, today)
-        current = self._snapshots.get(key, [])
-        if current:
-            first = current[0]
-            fake_first = LessonSnapshot(
-                lesson=first.lesson,
-                started_at=first.started_at,
-                finished_at=first.finished_at,
-                subject_name=first.subject_name,
-                room_name=f"{first.room_name} (тест)",
-                teacher_name=first.teacher_name,
-            )
-            self._snapshots[key] = [fake_first, *current[1:]]
-        else:
-            self._snapshots[key] = [
-                LessonSnapshot(
-                    lesson=1,
-                    started_at="09:00",
-                    finished_at="10:30",
-                    subject_name="Тестовый предмет",
-                    room_name="101",
-                    teacher_name="Тестовый преподаватель",
-                )
-            ]
-
     def _drop_user_snapshots(self, user_id: int) -> None:
         stale_keys = [key for key in self._snapshots if key[0] == user_id]
         for key in stale_keys:

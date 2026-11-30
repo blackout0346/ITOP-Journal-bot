@@ -105,39 +105,6 @@ class NotificationController:
                 except Exception:
                     pass
 
-    async def send_test_notification(
-        self,
-        bot: AsyncTeleBot,
-        user_id: int,
-        chat_id: int,
-    ) -> str | None:
-        if not self._monitor.is_authorized(user_id):
-            return "🔒 Сначала войдите в аккаунт командой /login"
-
-        was_enabled = self._monitor.is_enabled(user_id)
-        if not was_enabled:
-            self._monitor.enable(user_id, chat_id)
-
-        try:
-            await self._monitor.check_user_changes(user_id)
-            self._monitor.inject_test_snapshot(user_id)
-            changes = await self._monitor.check_user_changes(user_id)
-        except TopAcademyAuthError:
-            self._monitor.disable(user_id)
-            return "⚠️ Сессия истекла. Выполните вход заново: /login"
-        except Exception as exc:
-            return f"⚠️ Не удалось выполнить тестовую проверку: <code>{esc(exc)}</code>"
-        finally:
-            if not was_enabled:
-                self._monitor.disable(user_id)
-
-        if not changes:
-            return "ℹ️ Изменения не обнаружены."
-
-        for change in changes:
-            await bot.send_message(chat_id, self.format_change(change))
-        return None
-
     async def run_polling_loop(self, bot: AsyncTeleBot) -> None:
         while True:
             await asyncio.sleep(self._interval_seconds)
