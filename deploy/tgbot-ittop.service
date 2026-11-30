@@ -1,0 +1,15 @@
+[Unit]
+Description=ITTOP Journal Telegram Bot & Mini App
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/TgBotITTOPJournal
+EnvironmentFile=/opt/TgBotITTOPJournal/.env
+ExecStart=/opt/TgBotITTOPJournal/.venv/bin/python /opt/TgBotITTOPJournal/main.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

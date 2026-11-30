@@ -1,0 +1,3 @@
+aiohttp>=3.10.0
+ittop-academy-api>=0.0.7
+pyTelegramBotAPI>=4.37.0
