@@ -263,26 +263,27 @@ class MiniAppServer:
             if mode == "week":
                 monday = today - timedelta(days=today.weekday())
                 sunday = monday + timedelta(days=6)
-                items = await _safe_optional(
-                    self._schedule.get_by_date_range(user_id, monday, sunday)
-                )
-                if not isinstance(items, list):
-                    days = await asyncio.gather(
-                        *(
-                            _safe_optional(self._schedule.get_day(user_id, monday + timedelta(days=i)))
-                            for i in range(7)
-                        )
+                days = await asyncio.gather(
+                    *(
+                        _safe_optional(self._schedule.get_day(user_id, monday + timedelta(days=i)))
+                        for i in range(7)
                     )
-                    merged = []
-                    for day_items in days:
-                        if day_items:
-                            merged.extend(list(day_items))
-                    items = merged
+                )
+                merged = []
+                for idx, day_items in enumerate(days):
+                    if not day_items:
+                        continue
+                    day_iso = (monday + timedelta(days=idx)).isoformat()
+                    for item in day_items:
+                        entry = to_serializable(item)
+                        if isinstance(entry, dict) and not entry.get("date"):
+                            entry["date"] = day_iso
+                        merged.append(entry)
                 return {
                     "mode": mode,
                     "date_start": monday.isoformat(),
                     "date_end": sunday.isoformat(),
-                    "items": items,
+                    "items": merged,
                 }
             if mode == "month":
                 target_str = request.query.get("date") or today.isoformat()

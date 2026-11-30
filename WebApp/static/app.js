@@ -289,46 +289,163 @@
   }
 
   // --- Расписание ---
-  function renderScheduleTable(title, items) {
-    if (!Array.isArray(items) || items.length === 0) {
-      return `<div class="card"><h3>${escHtml(title)}</h3><p class="muted">Занятий на выбранный период нет.</p></div>`;
+  const WEEKDAYS_LOWER = [
+    "понедельник",
+    "вторник",
+    "среда",
+    "четверг",
+    "пятница",
+    "суббота",
+    "воскресенье",
+  ];
+
+  function fmtDateRu(isoStr) {
+    const [y, m, d] = isoStr.split("-");
+    return `${d}.${m}.${y}`;
+  }
+
+  function addDaysIso(isoStr, days) {
+    const [y, m, d] = isoStr.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + days));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function renderWeekFaq(dateStart, items) {
+    const dayIsos = Array.from({ length: 7 }, (_, i) => addDaysIso(dateStart, i));
+    const byDate = new Map();
+    for (const item of items || []) {
+      const d = String(item.date || "").slice(0, 10);
+      if (!d) continue;
+      if (!byDate.has(d)) byDate.set(d, []);
+      byDate.get(d).push(item);
     }
-    const sorted = [...items].sort((a, b) => {
-      const da = String(a.date || "");
-      const db = String(b.date || "");
-      if (da !== db) return da.localeCompare(db);
-      return (a.lesson || 0) - (b.lesson || 0);
-    });
-    const rows = sorted
-      .map(
-        (item) => `
-        <tr>
-          <td>${escHtml(item.date || "—")}</td>
-          <td>${escHtml(item.lesson ?? "—")}</td>
-          <td style="white-space:nowrap">${escHtml(item.started_at || "")}–${escHtml(item.finished_at || "")}</td>
-          <td><strong>${escHtml(item.subject_name || "—")}</strong></td>
-          <td>${escHtml(item.room_name || "—")}</td>
-          <td>${escHtml(item.teacher_name || "—")}</td>
-        </tr>`
-      )
+    for (const list of byDate.values()) {
+      list.sort((a, b) => (a.lesson || 0) - (b.lesson || 0));
+    }
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+
+    const faqItems = dayIsos
+      .map((iso, idx) => {
+        const dayLessons = byDate.get(iso) || [];
+        const isOpen = iso === todayIso;
+        const countText = dayLessons.length ? `${dayLessons.length} пар` : "нет пар";
+        const bodyHtml = dayLessons.length
+          ? dayLessons
+              .map(
+                (it) => `
+                <div class="faq-lesson">
+                  <div class="lesson-head">
+                    <span class="badge">${escHtml(it.lesson)} пара</span>
+                    <span class="muted" style="margin:0">🕒 ${escHtml(it.started_at || "")}–${escHtml(it.finished_at || "")}</span>
+                  </div>
+                  <div class="week-lesson-subj">${escHtml(it.subject_name || "—")}</div>
+                  <div class="week-lesson-meta">🏫 ${escHtml(it.room_name || "—")} · 👨‍🏫 ${escHtml(it.teacher_name || "—")}</div>
+                </div>`
+              )
+              .join("")
+          : `<div class="muted" style="margin:0">Занятий нет — выходной.</div>`;
+
+        return `
+          <div class="faq-item">
+            <button type="button" class="faq-btn${isOpen ? " active" : ""}" data-faq-toggle="${idx}">
+              <span>${WEEKDAYS_LOWER[idx]} · ${fmtDateRu(iso)}</span>
+              <span class="faq-btn-meta">${countText} <span class="faq-arrow">${isOpen ? "▴" : "▾"}</span></span>
+            </button>
+            <div class="faq-panel${isOpen ? "" : " hidden"}">${bodyHtml}</div>
+          </div>`;
+      })
       .join("");
 
     return `
       <div class="card">
-        <h3>${escHtml(title)}</h3>
-        <div class="table-wrap">
-          <table class="schedule-table">
-            <thead>
-              <tr>
-                <th>Дата</th>
-                <th>Пара</th>
-                <th>Время</th>
-                <th>Предмет</th>
-                <th>Каб.</th>
-                <th>Преподаватель</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
+        <h3>Расписание на неделю (${fmtDateRu(dayIsos[0])} — ${fmtDateRu(dayIsos[6])})</h3>
+        <div class="faq-list">${faqItems}</div>
+      </div>`;
+  }
+
+  function attachWeekFaqHandlers(container) {
+    const items = Array.from(container.querySelectorAll(".faq-item"));
+    items.forEach((item) => {
+      const btn = item.querySelector(".faq-btn");
+      const panel = item.querySelector(".faq-panel");
+      const arrow = item.querySelector(".faq-arrow");
+      btn.addEventListener("click", () => {
+        const wasOpen = !panel.classList.contains("hidden");
+        items.forEach((other) => {
+          other.querySelector(".faq-panel").classList.add("hidden");
+          other.querySelector(".faq-btn").classList.remove("active");
+          other.querySelector(".faq-arrow").textContent = "▾";
+        });
+        if (!wasOpen) {
+          panel.classList.remove("hidden");
+          btn.classList.add("active");
+          arrow.textContent = "▴";
+        }
+      });
+    });
+  }
+
+  function renderMonthGrid(refDateIso, items) {
+    const [y, m] = (refDateIso || new Date().toISOString().slice(0, 10)).split("-").map(Number);
+    const firstDay = new Date(Date.UTC(y, m - 1, 1));
+    const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const startPad = (firstDay.getUTCDay() + 6) % 7;
+
+    const byDate = new Map();
+    for (const item of items || []) {
+      const d = String(item.date || "").slice(0, 10);
+      if (!d) continue;
+      if (!byDate.has(d)) byDate.set(d, []);
+      byDate.get(d).push(item);
+    }
+    for (const list of byDate.values()) {
+      list.sort((a, b) => (a.lesson || 0) - (b.lesson || 0));
+    }
+
+    const headCells = WEEKDAYS_LOWER
+      .map((name) => `<th><div class="week-day-head">${name}</div></th>`)
+      .join("");
+
+    const cells = [];
+    for (let i = 0; i < startPad; i++) {
+      cells.push(`<td class="week-cell empty"></td>`);
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const dayList = byDate.get(iso) || [];
+      if (!dayList.length) {
+        cells.push(`<td class="week-cell empty"><div class="month-day-num">${String(day).padStart(2, "0")}.${String(m).padStart(2, "0")}</div></td>`);
+      } else {
+        const lessonsHtml = dayList
+          .map(
+            (it) => `
+            <div class="month-mini-item">
+              <div class="week-lesson-time">🕒 ${escHtml(it.started_at || "")}-${escHtml(it.finished_at || "")}</div>
+              <div class="week-lesson-subj">${escHtml(it.subject_name || "—")}</div>
+              <div class="week-lesson-meta">${escHtml(it.room_name || "")} · ${escHtml(it.teacher_name || "")}</div>
+            </div>`
+          )
+          .join("");
+        cells.push(`<td class="week-cell"><div class="month-day-num">${String(day).padStart(2, "0")}.${String(m).padStart(2, "0")}</div>${lessonsHtml}</td>`);
+      }
+    }
+    while (cells.length % 7 !== 0) {
+      cells.push(`<td class="week-cell empty"></td>`);
+    }
+
+    const rows = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      rows.push(`<tr>${cells.slice(i, i + 7).join("")}</tr>`);
+    }
+
+    return `
+      <div class="card">
+        <h3>Расписание на месяц (${String(m).padStart(2, "0")}.${y})</h3>
+        <div class="week-grid-wrap">
+          <table class="week-grid">
+            <thead><tr>${headCells}</tr></thead>
+            <tbody>${rows.join("")}</tbody>
           </table>
         </div>
       </div>`;
@@ -352,11 +469,12 @@
       const res = await api(url);
       const items = res.items || [];
       if (mode === "week") {
-        box.innerHTML = renderScheduleTable(`Расписание на неделю (${res.date_start} — ${res.date_end})`, items);
+        box.innerHTML = renderWeekFaq(res.date_start, items);
+        attachWeekFaqHandlers(box);
         return;
       }
       if (mode === "month") {
-        box.innerHTML = renderScheduleTable("Расписание на месяц", items);
+        box.innerHTML = renderMonthGrid(res.date, items);
         return;
       }
       if (mode === "events" || mode === "range") {
