@@ -340,3 +340,139 @@ textarea {
   align-items: center;
   margin-bottom: 12px;
 }
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--accent);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.avatar-sm {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.inline-photo {
+  max-width: 140px;
+  max-height: 140px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  margin-top: 4px;
+}
+
+.leader-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.leader-row:last-child {
+  border-bottom: none;
+}
+
+.leader-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dropzone {
+  border: 1.5px dashed var(--accent);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  background: rgba(59, 130, 246, 0.06);
+  cursor: pointer;
+}
+
+.dropzone-hint {
+  font-size: 12px;
+  color: var(--hint);
+  margin-top: 6px;
+}
+
+.char-counter {
+  text-align: right;
+  font-size: 11px;
+  color: var(--hint);
+}
+
+.time-pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.time-pair input {
+  width: 62px;
+  text-align: center;
+}
+
+.star-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.star-btn {
+  border: none;
+  background: transparent;
+  font-size: 26px;
+  color: var(--hint);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.star-btn.active {
+  color: #facc15;
+}
+
+.tag-chip {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tag-chip.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: transparent;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.check-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}

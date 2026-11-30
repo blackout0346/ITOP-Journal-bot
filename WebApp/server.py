@@ -1,6 +1,8 @@
 import asyncio
 import json
 import logging
+import os
+import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Awaitable, Callable
@@ -305,25 +307,67 @@ class MiniAppServer:
                 info = next((item for item in items if item.id == hw_id), None)
             if info is None:
                 raise ValueError(f"Задание #{hw_id} не найдено")
-            has_mat = await _safe_optional(self._homeworks.has_material(user_id, hw_id))
-            return {"info": info, "has_material": bool(has_mat)}
+            has_mat, tags = await asyncio.gather(
+                _safe_optional(self._homeworks.has_material(user_id, hw_id)),
+                _safe_optional(self._homeworks.get_evaluation_tags(user_id)),
+            )
+            return {"info": info, "has_material": bool(has_mat), "tags": tags or []}
 
         return await self._run_authed(request, _op)
 
     async def submit_homework(self, request: web.Request) -> web.Response:
         async def _op(user_id: int) -> Any:
-            body = await self._read_json(request)
-            hw_id = int(body["id"])
-            answer_text = str(body.get("answer_text") or "")
-            spent_hours = str(body.get("spent_hours") or "00")
-            spent_minutes = str(body.get("spent_minutes") or "00")
-            return await self._homeworks.create_homework(
-                user_id,
-                homework_id=hw_id,
-                answer_text=answer_text,
-                spent_hours=spent_hours,
-                spent_minutes=spent_minutes,
-            )
+            content_type = request.content_type or ""
+            tmp_file_path: str | None = None
+
+            try:
+                if content_type.startswith("multipart/"):
+                    reader = await request.multipart()
+                    fields: dict[str, str] = {}
+                    while True:
+                        part = await reader.next()
+                        if part is None:
+                            break
+                        if part.name == "file" and part.filename:
+                            ext = Path(part.filename).suffix.lower()
+                            if ext in {".txt", ".csv"}:
+                                raise ValueError("Файлы в формате .txt и .csv не допускаются")
+                            data_bytes = await part.read(decode=False)
+                            if data_bytes:
+                                with tempfile.NamedTemporaryFile(
+                                    suffix=ext or ".bin",
+                                    delete=False,
+                                ) as tmp:
+                                    tmp.write(data_bytes)
+                                    tmp_file_path = tmp.name
+                        elif part.name:
+                            fields[part.name] = (await part.text()).strip()
+
+                    hw_id = int(fields["id"])
+                    answer_text = fields.get("answer_text", "")
+                    spent_hours = fields.get("spent_hours", "00").zfill(2)[:2]
+                    spent_minutes = fields.get("spent_minutes", "00").zfill(2)[:2]
+                else:
+                    body = await self._read_json(request)
+                    hw_id = int(body["id"])
+                    answer_text = str(body.get("answer_text") or "")
+                    spent_hours = str(body.get("spent_hours") or "00").zfill(2)[:2]
+                    spent_minutes = str(body.get("spent_minutes") or "00").zfill(2)[:2]
+
+                return await self._homeworks.create_homework(
+                    user_id,
+                    homework_id=hw_id,
+                    file_path=tmp_file_path,
+                    answer_text=answer_text,
+                    spent_hours=spent_hours,
+                    spent_minutes=spent_minutes,
+                )
+            finally:
+                if tmp_file_path and os.path.exists(tmp_file_path):
+                    try:
+                        os.remove(tmp_file_path)
+                    except OSError:
+                        pass
 
         return await self._run_authed(request, _op)
 

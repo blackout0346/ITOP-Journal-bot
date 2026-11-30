@@ -128,6 +128,26 @@
       .replace(/>/g, "&gt;");
   }
 
+  function escAttr(val) {
+    return escHtml(val).replace(/"/g, "&quot;");
+  }
+
+  function isImageField(key, val) {
+    if (typeof val !== "string") return false;
+    const trimmed = val.trim();
+    if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("/")) return false;
+    return ["photo", "photo_path", "cover_image", "avatar", "image"].includes(key);
+  }
+
+  function openDownload(url) {
+    if (!url) return;
+    if (tg && typeof tg.openLink === "function") {
+      tg.openLink(url);
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  }
+
   function labelFor(key) {
     if (LABELS[key]) return LABELS[key];
     return key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
@@ -140,10 +160,17 @@
     return text.length > 220 ? text.slice(0, 217) + "…" : text;
   }
 
-  function renderKvRows(obj) {
+  function renderKvRows(obj, skipKeys = []) {
     const rows = [];
     for (const [k, v] of Object.entries(obj || {})) {
+      if (skipKeys.includes(k)) continue;
       if (v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0)) continue;
+      if (isImageField(k, v)) {
+        rows.push(
+          `<div class="kv-row"><span class="kv-key">${escHtml(labelFor(k))}</span><span class="kv-val"><img class="inline-photo" src="${escAttr(v)}" alt="Фото" loading="lazy" /></span></div>`
+        );
+        continue;
+      }
       if (typeof v === "object") {
         const sub = Array.isArray(v)
           ? `${v.length} эл.`
@@ -159,7 +186,7 @@
     return rows.join("");
   }
 
-  function renderDataCards(title, data) {
+  function renderDataCards(title, data, skipKeys = []) {
     if (data === null || data === undefined || (Array.isArray(data) && data.length === 0)) {
       return `<div class="card"><h3>${escHtml(title)}</h3><p class="muted">Нет данных.</p></div>`;
     }
@@ -168,7 +195,7 @@
       const cards = slice
         .map((item, idx) => {
           if (item && typeof item === "object") {
-            return `<div class="card"><div class="badge">#${idx + 1}</div>${renderKvRows(item)}</div>`;
+            return `<div class="card"><div class="badge">#${idx + 1}</div>${renderKvRows(item, skipKeys)}</div>`;
           }
           return `<div class="card">${idx + 1}. ${escHtml(formatScalar(item))}</div>`;
         })
@@ -177,7 +204,7 @@
       return `<div class="card"><h3>${escHtml(title)} (${data.length})</h3></div>${cards}${more}`;
     }
     if (typeof data === "object") {
-      return `<div class="card"><h3>${escHtml(title)}</h3>${renderKvRows(data) || '<p class="muted">Пусто</p>'}</div>`;
+      return `<div class="card"><h3>${escHtml(title)}</h3>${renderKvRows(data, skipKeys) || '<p class="muted">Пусто</p>'}</div>`;
     }
     return `<div class="card"><h3>${escHtml(title)}</h3><p>${escHtml(formatScalar(data))}</p></div>`;
   }
@@ -333,6 +360,7 @@
             ${hw.homework_stud && hw.homework_stud.mark !== null ? `<div class="kv-row"><span class="kv-key">Оценка</span><span class="kv-val">${escHtml(hw.homework_stud.mark)}</span></div>` : ""}
             <div class="row-gap" style="margin-top:10px">
               <button class="btn small primary" data-hw-open="${hw.id}" type="button">Подробнее / Сдать</button>
+              ${hw.file_path ? `<button class="btn small" data-hw-dl="${escAttr(hw.file_path)}" type="button">📥 Скачать ДЗ</button>` : ""}
             </div>
           </div>`
         )
@@ -341,74 +369,197 @@
       box.querySelectorAll("[data-hw-open]").forEach((btn) => {
         btn.addEventListener("click", () => openHomeworkModal(btn.dataset.hwOpen));
       });
+      box.querySelectorAll("[data-hw-dl]").forEach((btn) => {
+        btn.addEventListener("click", () => openDownload(btn.dataset.hwDl));
+      });
     } catch (err) {
       box.innerHTML = `<div class="error-box">${escHtml(err.message)}</div>`;
     }
   }
 
+  const DEFAULT_HW_TAGS = [
+    "Всё круто!",
+    "Всё понятно!",
+    "Скучно!(",
+    "Задание слишком сложное",
+    "Мне нравится",
+    "Не понятно, но нужно было сделать",
+    "Задание слишком простое",
+  ];
+
   async function openHomeworkModal(hwId) {
-    openModal(`ДЗ #${hwId}`, `<p class="muted">Загрузка...</p>`);
+    openModal("Загрузка домашнего задания", `<p class="muted">Загрузка...</p>`);
     try {
       const res = await api(`/api/homework/${hwId}`);
       const hw = res.info || {};
+      const apiTags = Array.isArray(res.tags)
+        ? res.tags.map((t) => (typeof t === "string" ? t : t.name || t.title || "")).filter(Boolean)
+        : [];
+      const tagList = apiTags.length ? apiTags : DEFAULT_HW_TAGS;
+      let selectedFile = null;
+      let selectedMark = 0;
+      const selectedTags = new Set();
+
+      $("modal-title").textContent = hw.name_spec ? `${hw.name_spec} · ДЗ #${hwId}` : `ДЗ #${hwId}`;
       $("modal-body").innerHTML = `
-        ${renderKvRows({
-          name_spec: hw.name_spec,
-          theme: hw.theme,
-          fio_teach: hw.fio_teach,
-          completion_time: hw.completion_time,
-          comment: hw.comment,
-          has_material: res.has_material,
-          file_path: hw.file_path,
-        })}
-        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0" />
+        <div class="card">
+          <h3>${escHtml(hw.theme || "Домашнее задание")}</h3>
+          ${renderKvRows({
+            fio_teach: hw.fio_teach,
+            completion_time: hw.completion_time,
+            comment: hw.comment,
+            has_material: res.has_material,
+          })}
+          <div class="row-gap" style="margin-top:10px">
+            ${hw.file_path ? `<button id="btn-dl-task" class="btn small primary" type="button">📥 Скачать задание</button>` : ""}
+            ${hw.homework_stud && hw.homework_stud.file_path ? `<button id="btn-dl-stud" class="btn small" type="button">📥 Скачать мой файл</button>` : ""}
+          </div>
+        </div>
+
         <form id="hw-submit-form" class="form">
+          <div id="hw-dropzone" class="dropzone">
+            <div><strong>📤 Прикрепить файл</strong></div>
+            <div class="dropzone-hint">Рекомендуется загружать файлы в архиве. Файлы в формате .txt и .csv не допускаются</div>
+            <div id="hw-file-name" class="muted" style="margin-top:6px;margin-bottom:0">Файл не выбран — нажмите здесь</div>
+            <input id="hw-file-input" type="file" class="hidden" />
+          </div>
+
           <label class="field">
-            <span>Текст ответа</span>
-            <textarea id="hw-answer" placeholder="Введите ваш ответ на задание..."></textarea>
+            <span>Текстовый ответ</span>
+            <textarea id="hw-answer" maxlength="1024" placeholder="Здесь вы можете написать ваш текстовый ответ"></textarea>
+            <div id="hw-char-counter" class="char-counter">0 / 500</div>
           </label>
-          <button class="btn primary small" type="submit">Отправить ответ</button>
-        </form>
-        <form id="hw-rate-form" class="form" style="margin-top:12px">
-          <div class="row-gap">
-            <input id="hw-mark" type="number" min="1" max="5" placeholder="Оценка (1-5)" style="max-width:120px" required />
-            <input id="hw-rate-comment" type="text" placeholder="Комментарий к оценке" />
-            <button class="btn small" type="submit">Оценить</button>
+
+          <div class="card" style="margin-bottom:0">
+            <div style="font-weight:600;margin-bottom:4px">Потрачено времени на выполнение ДЗ</div>
+            <div class="row-gap" style="justify-content:space-between">
+              <span class="muted" style="margin:0">Часы и минуты</span>
+              <div class="time-pair">
+                <input id="hw-hours" type="number" min="0" max="99" value="00" />
+                <span>:</span>
+                <input id="hw-minutes" type="number" min="0" max="59" value="00" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:0">
+            <div style="font-weight:600;text-align:center">Оцените, насколько знания, полученные на уроке, были достаточными</div>
+            <div id="hw-stars" class="star-row">
+              ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star-btn" data-star="${n}">★</button>`).join("")}
+            </div>
+            <div id="hw-tags" class="chip-grid" style="justify-content:center">
+              ${tagList.map((t) => `<button type="button" class="tag-chip" data-tag="${escAttr(t)}">${escHtml(t)}</button>`).join("")}
+            </div>
+          </div>
+
+          <label class="check-row">
+            <input id="hw-want-comment" type="checkbox" />
+            <span>Хочу оставить комментарий</span>
+          </label>
+          <input id="hw-rate-comment" type="text" class="hidden" placeholder="Комментарий к оценке урока..." />
+
+          <div id="hw-modal-msg" class="muted"></div>
+          <div class="row-gap" style="justify-content:space-between">
+            <button id="hw-delete-btn" class="btn danger small" type="button">Удалить</button>
+            <div class="row-gap">
+              <button id="hw-cancel-btn" class="btn small" type="button">Отмена</button>
+              <button id="hw-send-btn" class="btn primary small" type="submit">Отправить</button>
+            </div>
           </div>
         </form>
-        <div style="margin-top:12px">
-          <button id="hw-delete-btn" class="btn danger small" type="button">Удалить ответ/черновик</button>
-        </div>
-        <div id="hw-modal-msg" class="muted" style="margin-top:8px"></div>
       `;
+
+      if ($("btn-dl-task")) {
+        $("btn-dl-task").addEventListener("click", () => openDownload(hw.file_path));
+      }
+      if ($("btn-dl-stud")) {
+        $("btn-dl-stud").addEventListener("click", () => openDownload(hw.homework_stud.file_path));
+      }
+
+      $("hw-cancel-btn").addEventListener("click", closeModal);
+
+      const dropzone = $("hw-dropzone");
+      const fileInput = $("hw-file-input");
+      const setFile = (f) => {
+        if (!f) return;
+        const lower = f.name.toLowerCase();
+        if (lower.endsWith(".txt") || lower.endsWith(".csv")) {
+          $("hw-modal-msg").textContent = "❌ Файлы .txt и .csv не допускаются.";
+          return;
+        }
+        selectedFile = f;
+        $("hw-file-name").textContent = `📎 ${f.name}`;
+      };
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("dragover", (e) => e.preventDefault());
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files && fileInput.files[0]) setFile(fileInput.files[0]);
+      });
+
+      $("hw-answer").addEventListener("input", () => {
+        $("hw-char-counter").textContent = `${$("hw-answer").value.length} / 500`;
+      });
+
+      $("hw-stars").querySelectorAll("[data-star]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedMark = Number(btn.dataset.star);
+          $("hw-stars").querySelectorAll("[data-star]").forEach((b) => {
+            b.classList.toggle("active", Number(b.dataset.star) <= selectedMark);
+          });
+        });
+      });
+
+      $("hw-tags").querySelectorAll("[data-tag]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const t = btn.dataset.tag;
+          if (selectedTags.has(t)) selectedTags.delete(t);
+          else selectedTags.add(t);
+          btn.classList.toggle("active");
+        });
+      });
+
+      $("hw-want-comment").addEventListener("change", () => {
+        $("hw-rate-comment").classList.toggle("hidden", !$("hw-want-comment").checked);
+      });
 
       $("hw-submit-form").addEventListener("submit", async (e) => {
         e.preventDefault();
+        $("hw-send-btn").disabled = true;
+        $("hw-modal-msg").textContent = "Отправка...";
         try {
-          await api("/api/homework/submit", {
-            method: "POST",
-            body: JSON.stringify({ id: Number(hwId), answer_text: $("hw-answer").value }),
-          });
-          $("hw-modal-msg").textContent = "✅ Ответ отправлен!";
-        } catch (err) {
-          $("hw-modal-msg").textContent = "❌ " + err.message;
-        }
-      });
+          const fd = new FormData();
+          fd.append("id", String(hwId));
+          fd.append("answer_text", $("hw-answer").value);
+          fd.append("spent_hours", String($("hw-hours").value || "00").padStart(2, "0"));
+          fd.append("spent_minutes", String($("hw-minutes").value || "00").padStart(2, "0"));
+          if (selectedFile) {
+            fd.append("file", selectedFile);
+          }
 
-      $("hw-rate-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        try {
-          await api("/api/homework/rate", {
-            method: "POST",
-            body: JSON.stringify({
-              id_dom_zad: Number(hwId),
-              mark: Number($("hw-mark").value),
-              comment: $("hw-rate-comment").value,
-            }),
-          });
-          $("hw-modal-msg").textContent = "⭐ Оценка сохранена!";
+          await api("/api/homework/submit", { method: "POST", body: fd });
+
+          if (selectedMark > 0) {
+            await api("/api/homework/rate", {
+              method: "POST",
+              body: JSON.stringify({
+                id_dom_zad: Number(hwId),
+                mark: selectedMark,
+                comment: $("hw-want-comment").checked ? $("hw-rate-comment").value : "",
+                tags: Array.from(selectedTags),
+              }),
+            });
+          }
+
+          $("hw-modal-msg").textContent = "✅ Домашнее задание отправлено!";
+          await loadHomework("list");
         } catch (err) {
           $("hw-modal-msg").textContent = "❌ " + err.message;
+        } finally {
+          $("hw-send-btn").disabled = false;
         }
       });
 
@@ -418,7 +569,8 @@
             method: "POST",
             body: JSON.stringify({ id: Number(hwId) }),
           });
-          $("hw-modal-msg").textContent = "🗑 Удалено.";
+          $("hw-modal-msg").textContent = "🗑 Ответ/черновик удалён.";
+          await loadHomework("list");
         } catch (err) {
           $("hw-modal-msg").textContent = "❌ " + err.message;
         }
@@ -426,6 +578,30 @@
     } catch (err) {
       $("modal-body").innerHTML = `<div class="error-box">${escHtml(err.message)}</div>`;
     }
+  }
+
+  function renderLeaders(title, entries) {
+    if (!Array.isArray(entries) || entries.length === 0) {
+      return `<div class="card"><h3>${escHtml(title)}</h3><p class="muted">Список пуст.</p></div>`;
+    }
+    const rows = entries
+      .slice(0, 20)
+      .map((entry) => {
+        const avatar = entry.photo_path
+          ? `<img class="avatar-sm" src="${escAttr(entry.photo_path)}" alt="" loading="lazy" />`
+          : "";
+        return `
+          <div class="leader-row">
+            <div class="leader-left">
+              <span class="badge">#${escHtml(entry.position)}</span>
+              ${avatar}
+              <span>${escHtml(entry.full_name || "Студент")}</span>
+            </div>
+            <strong>🪙 ${escHtml(entry.amount ?? 0)}</strong>
+          </div>`;
+      })
+      .join("");
+    return `<div class="card"><h3>${escHtml(title)}</h3>${rows}</div>`;
   }
 
   // --- Учёба / Рейтинг / Метрики ---
@@ -444,8 +620,8 @@
     const d = state.academicCache;
     if (sub === "leaders") {
       box.innerHTML =
-        renderDataCards("Лидеры группы", d.group_leaders) +
-        renderDataCards("Лидеры потока", d.stream_leaders);
+        renderLeaders("🏆 Лидеры группы", d.group_leaders) +
+        renderLeaders("🏆 Лидеры потока", d.stream_leaders);
     } else if (sub === "exams") {
       box.innerHTML =
         renderDataCards("Предстоящие экзамены", d.future_exams) +
@@ -533,11 +709,16 @@
         .map((g) => `<option value="${g.id}" ${g.id === info.current_group_id ? "selected" : ""}>${escHtml(g.name)} (ID ${g.id})</option>`)
         .join("");
 
+      const photoUrl = info.photo || (p.settings && p.settings.photo_path) || "";
       box.innerHTML = `
         <div class="card">
-          <h3>${escHtml(info.full_name || "Студент")}</h3>
-          <div class="kv-row"><span class="kv-key">Группа</span><span class="kv-val">${escHtml(info.group_name)}</span></div>
-          <div class="kv-row"><span class="kv-key">Поток</span><span class="kv-val">${escHtml(info.stream_name)}</span></div>
+          <div class="profile-head">
+            ${photoUrl ? `<img class="avatar" src="${escAttr(photoUrl)}" alt="Фото студента" />` : ""}
+            <div>
+              <h3 style="margin-bottom:2px">${escHtml(info.full_name || "Студент")}</h3>
+              <div class="muted" style="margin:0">${escHtml(info.group_name)} · ${escHtml(info.stream_name)}</div>
+            </div>
+          </div>
           <div class="kv-row"><span class="kv-key">Возраст</span><span class="kv-val">${escHtml(info.age)} (${escHtml(info.birthday)})</span></div>
           <div class="kv-row"><span class="kv-key">Топкоины / баллы</span><span class="kv-val">${coins}</span></div>
           ${p.group_points ? `<div class="kv-row"><span class="kv-key">Место в группе</span><span class="kv-val">#${escHtml(p.group_points.studentPosition)}</span></div>` : ""}
@@ -556,7 +737,7 @@
             : ""
         }
         ${renderAchievements(p.achievements, p.translations)}
-        ${renderDataCards("Настройки профиля", p.settings)}
+        ${renderDataCards("Настройки профиля", p.settings, ["photo_path"])}
         ${renderDataCards("Специальности группы", p.group_specs)}
       `;
 
