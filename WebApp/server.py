@@ -204,8 +204,8 @@ class MiniAppServer:
         async def _op(user_id: int) -> dict[str, Any]:
             info = await self._profiles.get_user_info(user_id)
             group_pos, stream_pos, achievements, settings, history_specs, group_specs = await asyncio.gather(
-                _safe_optional(self._ratings.get_group_points(user_id)),
-                _safe_optional(self._ratings.get_stream_points(user_id)),
+                _safe_optional(self._rating.get_group_points(user_id)),
+                _safe_optional(self._rating.get_stream_points(user_id)),
                 _safe_optional(self._profiles.get_student_achievements(user_id)),
                 _safe_optional(self._profiles.get_settings(user_id)),
                 _safe_optional(self._profiles.get_history_specs(user_id)),
