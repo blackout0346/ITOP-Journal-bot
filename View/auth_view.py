@@ -62,7 +62,7 @@ def register_auth_view(
     ui: ScreenManager,
     webapp_url: str = "",
 ) -> None:
-    @bot.message_handler(commands=["start"], state="*")
+    @bot.message_handler(commands=["start"])
     async def cmd_start(message: Message) -> None:
         await bot.delete_state(message.from_user.id, message.chat.id)
         user_id = message.from_user.id
@@ -76,7 +76,9 @@ def register_auth_view(
             await ui.show_screen(
                 bot,
                 message.chat.id,
-                "👋 <b>Вы уже вошли в Журнал.</b>\nВыберите нужный раздел на клавиатуре ниже:" + app_hint,
+                "👋 <b>Привет! Я бот Журнала ITTOP Academy.</b>\n\n"
+                "Вы уже вошли в Журнал. Выберите нужный раздел на клавиатуре ниже:"
+                + app_hint,
                 reply_markup=main_menu_keyboard(webapp_url),
                 user_message_id=message.message_id,
             )
@@ -92,7 +94,7 @@ def register_auth_view(
             user_message_id=message.message_id,
         )
 
-    @bot.message_handler(commands=["cancel"], state="*")
+    @bot.message_handler(commands=["cancel"])
     async def cmd_cancel(message: Message) -> None:
         await bot.delete_state(message.from_user.id, message.chat.id)
         markup = (
