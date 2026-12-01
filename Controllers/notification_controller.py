@@ -50,10 +50,10 @@ class NotificationController:
             return "🔒 Сначала войдите в аккаунт командой /login"
 
         if self._monitor.is_enabled(user_id):
-            self._monitor.disable(user_id)
+            await self._monitor.disable_async(user_id)
             return "🔕 Уведомления об изменении расписания <b>выключены</b>."
 
-        self._monitor.enable(user_id, chat_id)
+        await self._monitor.enable_async(user_id, chat_id)
         try:
             await self._monitor.check_user_changes(user_id)
         except Exception:
@@ -87,7 +87,7 @@ class NotificationController:
             try:
                 changes = await self._monitor.check_user_changes(user_id)
             except TopAcademyAuthError:
-                self._monitor.disable(user_id)
+                await self._monitor.handle_auth_error(user_id)
                 try:
                     await bot.send_message(
                         chat_id,

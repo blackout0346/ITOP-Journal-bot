@@ -173,7 +173,7 @@ class MiniAppServer:
         except TopAcademyError as exc:
             return _json_err(f"Ошибка входа: {exc}", status=400)
 
-        self._monitor.enable(user_id, user_id)
+        await self._monitor.enable_async(user_id, user_id)
         await _safe_optional(self._monitor.check_user_changes(user_id))
 
         return _json_ok(
@@ -188,7 +188,7 @@ class MiniAppServer:
         user_id = self._get_user_id(request)
         if user_id is None:
             return _json_err("Откройте Mini App через Telegram", status=401, code="BAD_INIT_DATA")
-        self._monitor.clear_user(user_id)
+        await self._monitor.clear_user_async(user_id)
         await self._sessions.logout(user_id)
         return _json_ok({"authorized": False, "notifications": False})
 
@@ -197,9 +197,9 @@ class MiniAppServer:
             if not self._monitor.is_authorized(user_id):
                 raise NotAuthorizedError()
             if self._monitor.is_enabled(user_id):
-                self._monitor.disable(user_id)
+                await self._monitor.disable_async(user_id)
             else:
-                self._monitor.enable(user_id, user_id)
+                await self._monitor.enable_async(user_id, user_id)
                 await _safe_optional(self._monitor.check_user_changes(user_id))
             return {"notifications": self._monitor.is_enabled(user_id)}
 

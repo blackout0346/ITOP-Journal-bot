@@ -49,6 +49,7 @@ class Config:
     cache_ttl_rating: int = 300
     cache_ttl_profile: int = 600
     cache_ttl_get: int = 180
+    cache_ttl_session: int = 2592000
 
 
 def load_config() -> Config:
@@ -91,4 +92,5 @@ def load_config() -> Config:
         cache_ttl_rating=_parse_non_negative_int(os.getenv("CACHE_TTL_RATING", "300"), 300),
         cache_ttl_profile=_parse_non_negative_int(os.getenv("CACHE_TTL_PROFILE", "600"), 600),
         cache_ttl_get=_parse_non_negative_int(os.getenv("CACHE_TTL_GET", "180"), 180),
+        cache_ttl_session=_parse_non_negative_int(os.getenv("CACHE_TTL_SESSION", "2592000"), 2592000),
     )

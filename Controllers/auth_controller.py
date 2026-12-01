@@ -38,7 +38,7 @@ class AuthController:
 
         notify_note = ""
         if self._monitor is not None and chat_id is not None:
-            self._monitor.enable(user_id, chat_id)
+            await self._monitor.enable_async(user_id, chat_id)
             try:
                 await self._monitor.check_user_changes(user_id)
             except Exception:
@@ -57,7 +57,7 @@ class AuthController:
         if not self._sessions.is_authorized(user_id):
             return "ℹ️ Вы не авторизованы."
         if self._monitor is not None:
-            self._monitor.clear_user(user_id)
+            await self._monitor.clear_user_async(user_id)
         await self._sessions.logout(user_id)
         return "👋 Вы вышли из аккаунта.\nЧтобы войти снова, используйте /login."
 
