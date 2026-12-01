@@ -986,7 +986,11 @@
         showLogin();
       }
     } catch (err) {
-      showLogin(err.message);
+      const msg =
+        tg && !tg.initData
+          ? "Откройте Mini App через кнопку «📱 Журнал» слева внизу или команду /app (кнопка обычной клавиатуры не передаёт данные Telegram)."
+          : err.message;
+      showLogin(msg);
     }
   }
 

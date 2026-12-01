@@ -4,7 +4,7 @@ import logging
 from telebot.async_telebot import AsyncTeleBot
 from telebot.types import BotCommand, MenuButtonWebApp, Message, WebAppInfo
 
-from .keyboards import is_https_url, webapp_inline_keyboard
+from .keyboards import BTN_MINI_APP, is_https_url, webapp_inline_keyboard
 from .ui_helper import ScreenManager
 
 logger = logging.getLogger(__name__)
@@ -67,6 +67,7 @@ def register_help_view(
         )
 
     @bot.message_handler(commands=["app"])
+    @bot.message_handler(func=lambda m: m.text == BTN_MINI_APP)
     async def cmd_app(message: Message) -> None:
         kb = webapp_inline_keyboard(webapp_url)
         if kb is not None:
