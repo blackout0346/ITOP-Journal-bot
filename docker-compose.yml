@@ -1,11 +1,26 @@
 services:
+  redis:
+    image: redis:7-alpine
+    container_name: tgbot-ittop-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   tgbot-ittop:
     build: .
     container_name: tgbot-ittop
     restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
     env_file:
       - .env
     environment:
       WEBAPP_HOST: "0.0.0.0"
+      REDIS_URL: "redis://redis:6379/0"
     ports:
       - "127.0.0.1:8080:8080"

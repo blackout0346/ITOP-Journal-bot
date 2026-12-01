@@ -75,7 +75,11 @@ class ScheduleMonitorService:
         changes: list[ScheduleChange] = []
         for offset in (0, 1):
             target_date = today + timedelta(days=offset)
-            items = await self._schedule.get_day(user_id, target_date)
+            refresh_day = getattr(self._schedule, "refresh_day", None)
+            if callable(refresh_day):
+                items = await refresh_day(user_id, target_date)
+            else:
+                items = await self._schedule.get_day(user_id, target_date)
             new_snap = sorted(
                 (
                     LessonSnapshot(

@@ -65,6 +65,12 @@ TgBotITTOPJournal/
 | `WEBAPP_PORT` | Порт HTTP-сервера Mini App | `8080` |
 | `SCHEDULE_CHECK_INTERVAL` | Интервал проверки изменений расписания (в секундах, минимум 30) | `300` |
 | `WEBAPP_DEV_USER_ID` | ID пользователя для локальной отладки Mini App в браузере (не использовать на сервере!) | — |
+| `REDIS_URL` | Строка подключения к Redis для кэширования | `redis://localhost:6379/0` |
+| `REDIS_ENABLED` | Включить/выключить кэширование в Redis (`true`/`false`) | `true` |
+| `CACHE_TTL_SCHEDULE` | TTL кэша расписания (в секундах) | `300` |
+| `CACHE_TTL_RATING` | TTL кэша рейтинга (в секундах) | `300` |
+| `CACHE_TTL_PROFILE` | TTL кэша профиля и настроек (в секундах) | `600` |
+| `CACHE_TTL_GET` | TTL кэша остальных GET-запросов к API (в секундах) | `180` |
 
 ---
 
