@@ -29,6 +29,7 @@ from Services import (
     ProfileService,
     PublicFilesService,
     RatingService,
+    RedisCacheService,
     ScheduleMonitorService,
     ScheduleService,
     SessionService,
@@ -57,13 +58,29 @@ async def main() -> None:
     )
     bot.add_custom_filter(StateFilter(bot))
 
-    # 1. Инициализируем Services (все модули API Top Academy)
-    session_service = SessionService()
-    profile_service = ProfileService(session_service)
-    schedule_service = ScheduleService(session_service)
+    # 1. Инициализируем кэш Redis и Services (все модули API Top Academy)
+    cache_service = RedisCacheService(
+        redis_url=cfg.redis_url,
+        enabled=cfg.redis_enabled,
+        ttl_schedule=cfg.cache_ttl_schedule,
+        ttl_rating=cfg.cache_ttl_rating,
+        ttl_profile=cfg.cache_ttl_profile,
+        ttl_get=cfg.cache_ttl_get,
+    )
+    if cache_service.enabled:
+        if await cache_service.ping():
+            logger.info("Redis кэш подключён: %s", cfg.redis_url)
+        else:
+            logger.warning("Redis недоступен (%s) — бот работает без кэширования.", cfg.redis_url)
+    else:
+        logger.info("Redis кэширование отключено конфигурацией.")
+
+    session_service = SessionService(cache=cache_service)
+    profile_service = ProfileService(session_service, cache=cache_service)
+    schedule_service = ScheduleService(session_service, cache=cache_service)
     homework_service = HomeworkService(session_service)
     metrics_service = MetricsService(session_service)
-    rating_service = RatingService(session_service)
+    rating_service = RatingService(session_service, cache=cache_service)
     count_service = CountService(session_service)
     library_service = LibraryService(session_service)
     payment_service = PaymentService(session_service)
@@ -154,6 +171,7 @@ async def main() -> None:
             await monitor_task
         await webapp_runner.cleanup()
         await session_service.close_all()
+        await cache_service.close()
 
 
 if __name__ == "__main__":

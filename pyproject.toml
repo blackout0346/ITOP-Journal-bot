@@ -7,4 +7,5 @@ dependencies = [
     "aiohttp>=3.10.0",
     "ittop-academy-api>=0.0.7",
     "pyTelegramBotAPI>=4.37.0",
+    "redis>=5.0.0",
 ]

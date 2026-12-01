@@ -17,6 +17,24 @@ def _load_dotenv(dotenv_path: Path) -> None:
             os.environ.setdefault(key, value)
 
 
+def _parse_bool(value: str, default: bool) -> bool:
+    cleaned = value.strip().lower()
+    if not cleaned:
+        return default
+    if cleaned in {"1", "true", "yes", "on"}:
+        return True
+    if cleaned in {"0", "false", "no", "off"}:
+        return False
+    return default
+
+
+def _parse_non_negative_int(value: str, default: int) -> int:
+    try:
+        return max(0, int(value.strip()))
+    except ValueError:
+        return default
+
+
 @dataclass(frozen=True)
 class Config:
     bot_token: str
@@ -25,6 +43,12 @@ class Config:
     webapp_port: int = 8080
     webapp_url: str = ""
     webapp_dev_user_id: int | None = None
+    redis_url: str = "redis://localhost:6379/0"
+    redis_enabled: bool = True
+    cache_ttl_schedule: int = 300
+    cache_ttl_rating: int = 300
+    cache_ttl_profile: int = 600
+    cache_ttl_get: int = 180
 
 
 def load_config() -> Config:
@@ -51,6 +75,9 @@ def load_config() -> Config:
     if raw_dev_id.isdigit():
         dev_user_id = int(raw_dev_id)
 
+    redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0").strip()
+    redis_enabled = _parse_bool(os.getenv("REDIS_ENABLED", ""), True) and bool(redis_url)
+
     return Config(
         bot_token=token,
         schedule_check_interval=interval,
@@ -58,4 +85,10 @@ def load_config() -> Config:
         webapp_port=webapp_port,
         webapp_url=webapp_url,
         webapp_dev_user_id=dev_user_id,
+        redis_url=redis_url,
+        redis_enabled=redis_enabled,
+        cache_ttl_schedule=_parse_non_negative_int(os.getenv("CACHE_TTL_SCHEDULE", "300"), 300),
+        cache_ttl_rating=_parse_non_negative_int(os.getenv("CACHE_TTL_RATING", "300"), 300),
+        cache_ttl_profile=_parse_non_negative_int(os.getenv("CACHE_TTL_PROFILE", "600"), 600),
+        cache_ttl_get=_parse_non_negative_int(os.getenv("CACHE_TTL_GET", "180"), 180),
     )

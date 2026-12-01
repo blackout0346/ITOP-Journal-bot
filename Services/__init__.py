@@ -1,3 +1,4 @@
+from .cache_service import RedisCacheService
 from .contacts_service import ContactsService
 from .count_service import CountService
 from .feedback_service import FeedbackService
@@ -30,6 +31,7 @@ __all__ = [
     "ProfileService",
     "PublicFilesService",
     "RatingService",
+    "RedisCacheService",
     "ScheduleChange",
     "ScheduleMonitorService",
     "ScheduleService",
