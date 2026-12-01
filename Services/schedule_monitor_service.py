@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from .cache_service import RedisCacheService
 from .schedule_service import ScheduleService
 from .session_service import SessionService
 
@@ -26,11 +27,21 @@ class ScheduleChange:
 class ScheduleMonitorService:
     """Отслеживает изменения расписания на сегодня и завтра для каждого студента."""
 
-    def __init__(self, sessions: SessionService, schedule: ScheduleService) -> None:
+    def __init__(
+        self,
+        sessions: SessionService,
+        schedule: ScheduleService,
+        cache: RedisCacheService | None = None,
+    ) -> None:
         self._sessions = sessions
         self._schedule = schedule
+        self._cache = cache
         self._subscriptions: dict[int, int] = {}
         self._snapshots: dict[tuple[int, date], list[LessonSnapshot]] = {}
+
+    def _sub_key(self, user_id: int) -> str:
+        assert self._cache is not None
+        return self._cache.build_key("notify_sub", user_id)
 
     def is_authorized(self, user_id: int) -> bool:
         return self._sessions.is_authorized(user_id)
@@ -41,6 +52,52 @@ class ScheduleMonitorService:
     def disable(self, user_id: int) -> None:
         self._subscriptions.pop(user_id, None)
         self._drop_user_snapshots(user_id)
+
+    async def enable_async(self, user_id: int, chat_id: int) -> None:
+        self.enable(user_id, chat_id)
+        if self._cache is not None and self._cache.enabled and self._cache.ttl_session > 0:
+            await self._cache.set_json(
+                self._sub_key(user_id),
+                {"chat_id": chat_id},
+                ttl=self._cache.ttl_session,
+            )
+
+    async def disable_async(self, user_id: int) -> None:
+        self.disable(user_id)
+        if self._cache is not None and self._cache.enabled:
+            await self._cache.delete(self._sub_key(user_id))
+
+    async def clear_user_async(self, user_id: int) -> None:
+        await self.disable_async(user_id)
+
+    async def handle_auth_error(self, user_id: int) -> None:
+        await self.disable_async(user_id)
+        drop_session = getattr(self._sessions, "drop_session", None)
+        if callable(drop_session):
+            await drop_session(user_id)
+
+    async def restore_subscriptions(self) -> int:
+        """Восстанавливает подписки на уведомления из Redis для активных сессий."""
+        if self._cache is None or not self._cache.enabled:
+            return 0
+
+        keys = await self._cache.scan_keys(self._cache.build_key("notify_sub", "*"))
+        restored = 0
+        for key in keys:
+            raw_uid = key.rsplit(":", 1)[-1]
+            if not raw_uid.lstrip("-").isdigit():
+                continue
+            user_id = int(raw_uid)
+            if not self._sessions.is_authorized(user_id):
+                await self._cache.delete(key)
+                continue
+            data = await self._cache.get_json(key)
+            if not isinstance(data, dict) or data.get("chat_id") is None:
+                await self._cache.delete(key)
+                continue
+            self._subscriptions[user_id] = int(data["chat_id"])
+            restored += 1
+        return restored
 
     def is_enabled(self, user_id: int) -> bool:
         return user_id in self._subscriptions
