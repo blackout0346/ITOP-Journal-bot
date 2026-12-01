@@ -66,6 +66,7 @@ async def main() -> None:
         ttl_rating=cfg.cache_ttl_rating,
         ttl_profile=cfg.cache_ttl_profile,
         ttl_get=cfg.cache_ttl_get,
+        ttl_session=cfg.cache_ttl_session,
     )
     if cache_service.enabled:
         if await cache_service.ping():
@@ -90,7 +91,16 @@ async def main() -> None:
     news_service = NewsService(session_service)
     signal_service = SignalService(session_service)
     public_files_service = PublicFilesService(session_service)
-    monitor_service = ScheduleMonitorService(session_service, schedule_service)
+    monitor_service = ScheduleMonitorService(session_service, schedule_service, cache=cache_service)
+
+    restored_sessions = await session_service.restore_sessions()
+    restored_subs = await monitor_service.restore_subscriptions()
+    if restored_sessions or restored_subs:
+        logger.info(
+            "Восстановлено из Redis: %s сессий, %s подписок на уведомления.",
+            restored_sessions,
+            restored_subs,
+        )
 
     # 2. Инициализируем Controllers
     auth_controller = AuthController(session_service, profile_service, monitor_service)

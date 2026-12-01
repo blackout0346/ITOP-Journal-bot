@@ -1,3 +1,5 @@
+import logging
+import time
 from typing import Any, Awaitable, Callable, TypeVar
 
 from top_academy_api import TopAcademyClient
@@ -6,6 +8,7 @@ from top_academy_api.models.auth import AuthLogin
 from .cache_service import RedisCacheService
 
 T = TypeVar("T")
+logger = logging.getLogger(__name__)
 
 
 class NotAuthorizedError(Exception):
@@ -90,12 +93,13 @@ class SessionService:
 
             if cache_key:
                 await cache.set_json(cache_key, result, ttl=ttl)
-            elif (
-                method_upper not in ("GET", "HEAD", "OPTIONS")
-                and invalidate_user_id is not None
-                and not endpoint.split("?", 1)[0].rstrip("/").endswith("/auth/refresh")
-            ):
-                await self._invalidate_on_mutation(invalidate_user_id, endpoint)
+            elif method_upper not in ("GET", "HEAD", "OPTIONS") and invalidate_user_id is not None:
+                path = endpoint.split("?", 1)[0].rstrip("/")
+                if path.endswith("/auth/refresh"):
+                    if isinstance(result, dict) and result.get("access_token"):
+                        await self._save_session_tokens(invalidate_user_id, result)
+                else:
+                    await self._invalidate_on_mutation(invalidate_user_id, endpoint)
 
             return result
 
@@ -103,9 +107,101 @@ class SessionService:
         setattr(client, "_ittop_cache_wrapped", True)
         return client
 
+    def _session_key(self, user_id: int) -> str:
+        assert self._cache is not None
+        return self._cache.build_key("session", user_id)
+
+    def _session_ttl(self, model: AuthLogin) -> int:
+        if self._cache is None:
+            return 0
+        ttl = self._cache.ttl_session
+        if ttl <= 0:
+            return 0
+        if model.expires_in_refresh:
+            remaining = int(model.expires_in_refresh) - int(time.time())
+            if remaining <= 0:
+                return 0
+            return min(ttl, remaining)
+        return ttl
+
+    async def _save_session_tokens(self, user_id: int, auth_data: AuthLogin | dict[str, Any] | None) -> None:
+        if self._cache is None or not self._cache.enabled or auth_data is None:
+            return
+        try:
+            model = (
+                auth_data
+                if isinstance(auth_data, AuthLogin)
+                else AuthLogin.model_validate(auth_data)
+            )
+        except Exception as exc:
+            logger.warning("Failed to validate session tokens for user %s: %s", user_id, exc)
+            return
+        ttl = self._session_ttl(model)
+        if ttl <= 0:
+            return
+        await self._cache.set_json(self._session_key(user_id), model, ttl=ttl)
+
+    async def _delete_session_tokens(self, user_id: int) -> None:
+        if self._cache is None or not self._cache.enabled:
+            return
+        await self._cache.delete(self._session_key(user_id))
+
     async def invalidate_user_cache(self, user_id: int) -> None:
         if self._cache is not None:
             await self._cache.invalidate_user(user_id)
+
+    async def restore_sessions(
+        self,
+        client_factory: Callable[[], TopAcademyClient] = TopAcademyClient,
+    ) -> int:
+        """Восстанавливает активные сессии студентов из Redis после перезапуска бота."""
+        if self._cache is None or not self._cache.enabled:
+            return 0
+
+        keys = await self._cache.scan_keys(self._cache.build_key("session", "*"))
+        restored = 0
+        now = int(time.time())
+
+        for key in keys:
+            raw_uid = key.rsplit(":", 1)[-1]
+            if not raw_uid.lstrip("-").isdigit():
+                continue
+            user_id = int(raw_uid)
+            if user_id in self._clients:
+                continue
+
+            raw = await self._cache.get_raw(key)
+            if raw is None:
+                continue
+
+            try:
+                model = AuthLogin.model_validate_json(raw)
+            except Exception as exc:
+                logger.warning("Corrupted cached session for user %s: %s", user_id, exc)
+                await self._cache.delete(key)
+                continue
+
+            if model.expires_in_refresh and int(model.expires_in_refresh) <= now:
+                await self._cache.delete(key)
+                continue
+
+            client = client_factory()
+            try:
+                await client.start()
+                client.set_authorization(model.access_token)
+                client.auth.model = model
+                client.auth.token = model.access_token
+                self._wrap_client(client, user_scope=user_id, invalidate_user_id=user_id)
+                self._clients[user_id] = client
+                restored += 1
+            except Exception as exc:
+                logger.warning("Failed to restore session for user %s: %s", user_id, exc)
+                try:
+                    await client.close()
+                except Exception:
+                    pass
+
+        return restored
 
     async def login(self, user_id: int, username: str, password: str) -> TopAcademyClient:
         await self.logout(user_id)
@@ -121,6 +217,7 @@ class SessionService:
         self._wrap_client(client, user_scope=user_id, invalidate_user_id=user_id)
         self._clients[user_id] = client
         await self.invalidate_user_cache(user_id)
+        await self._save_session_tokens(user_id, getattr(client.auth, "model", None))
         return client
 
     async def refresh(self, user_id: int, refresh_token: str) -> AuthLogin:
@@ -161,6 +258,18 @@ class SessionService:
                 pass
             finally:
                 await client.close()
+        await self._delete_session_tokens(user_id)
+        await self.invalidate_user_cache(user_id)
+
+    async def drop_session(self, user_id: int) -> None:
+        """Удаляет локальную и закэшированную сессию без запроса /auth/logout."""
+        client = self._clients.pop(user_id, None)
+        if client is not None:
+            try:
+                await client.close()
+            except Exception:
+                pass
+        await self._delete_session_tokens(user_id)
         await self.invalidate_user_cache(user_id)
 
     async def close_all(self) -> None:
@@ -185,9 +294,12 @@ class SessionService:
         except Exception:
             await client.close()
             raise
+        client.auth.model = model
+        client.auth.token = model.access_token
         self._wrap_client(client, user_scope=user_id, invalidate_user_id=user_id)
         self._clients[user_id] = client
         await self.invalidate_user_cache(user_id)
+        await self._save_session_tokens(user_id, model)
         return model
 
     async def authmanager_refresh(self, user_id: int, refresh_token: str) -> AuthLogin:
