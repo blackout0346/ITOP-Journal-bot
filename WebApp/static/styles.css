@@ -376,6 +376,16 @@ textarea {
   margin-top: 4px;
 }
 
+.inline-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.inline-link:hover {
+  text-decoration: underline;
+}
+
 .leader-row {
   display: flex;
   align-items: center;
