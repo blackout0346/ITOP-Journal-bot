@@ -1016,8 +1016,9 @@
     let lastTouchTs = 0;
 
     function getOverflowScroller(target) {
-      if (!target || !target.closest) return null;
-      const scroller = target.closest(".seg-bar, .week-grid-wrap, .table-wrap");
+      const el = target && target.nodeType === 3 ? target.parentElement : target;
+      if (!el || !el.closest) return null;
+      const scroller = el.closest(".seg-bar, .week-grid-wrap, .table-wrap");
       if (!scroller) return null;
       return scroller.scrollWidth > scroller.clientWidth + 2 ? scroller : null;
     }
@@ -1046,9 +1047,10 @@
     function beginGesture(clientX, clientY, target, mode) {
       if (mainView.classList.contains("hidden")) return null;
       if (!$("modal").classList.contains("hidden")) return null;
-      if (target && target.closest && target.closest("#bottom-nav, .topbar, #modal")) return null;
-      if (target && target.closest && target.closest("input, textarea, select, option")) return null;
-      if (mode === "mouse" && target && target.closest && target.closest("button, a, label")) return null;
+      const el = target && target.nodeType === 3 ? target.parentElement : target;
+      if (el && el.closest && el.closest("#bottom-nav, .topbar, #modal")) return null;
+      if (el && el.closest && el.closest("input, textarea, select, option")) return null;
+      if (mode === "mouse" && el && el.closest && el.closest("button, a, label")) return null;
 
       const activePanel = mainView.querySelector(".tab-panel.active");
       const cfg = activePanel ? SECTIONS[activePanel.id] : null;
@@ -1062,7 +1064,7 @@
         mode,
         cfg,
         swipeEl,
-        scroller: getOverflowScroller(target),
+        scroller: getOverflowScroller(el),
         startX: clientX,
         startY: clientY,
         startTime: Date.now(),
@@ -1077,11 +1079,12 @@
       const dy = clientY - gesture.startY;
 
       if (gesture.lock === null) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (Math.abs(dy) > Math.abs(dx) * 1.4) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        if (Math.abs(dy) >= 10 && Math.abs(dy) > Math.abs(dx) * 1.5) {
           gesture.lock = "vertical";
           return;
         }
+        if (Math.abs(dx) < 6) return;
         if (canScrollerMove(gesture.scroller, dx)) {
           gesture = null;
           return;
