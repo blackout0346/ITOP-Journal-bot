@@ -1326,10 +1326,11 @@
         box.innerHTML = `<div class="card"><h3>Заданий нет</h3><p class="muted">В этой вкладке домашних заданий не найдено.</p></div>`;
         return;
       }
-      box.innerHTML = items
-        .slice(0, 30)
-        .map(
-          (hw) => `
+      box.innerHTML =
+        `<div class="muted" style="margin-bottom:8px">Найдено заданий: ${items.length}</div>` +
+        items
+          .map(
+            (hw) => `
           <div class="card">
             <div class="lesson-head">
               <span class="badge">${escHtml(hw.name_spec)}</span>
@@ -1343,8 +1344,8 @@
               ${hw.file_path ? `<button class="btn small" data-hw-dl="${escAttr(hw.file_path)}" type="button">📥 Скачать ДЗ</button>` : ""}
             </div>
           </div>`
-        )
-        .join("");
+          )
+          .join("");
 
       box.querySelectorAll("[data-hw-open]").forEach((btn) => {
         btn.addEventListener("click", () => openHomeworkModal(btn.dataset.hwOpen));

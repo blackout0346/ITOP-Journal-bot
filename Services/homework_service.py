@@ -75,10 +75,10 @@ class HomeworkService:
                 group_id = user_info.groups[0].id
 
         items: list[HomeworkItem] = []
-        page_size = client.homework_page_size
-        max_pages = client.homework_max_pages
+        seen_ids: set[int] = set()
+        max_pages = max(int(getattr(client, "homework_max_pages", 10) or 10), 100)
 
-        for page in range(page_start, max_pages + 1):
+        for page in range(page_start, page_start + max_pages):
             params = {
                 "page": page,
                 "status": status,
@@ -86,11 +86,19 @@ class HomeworkService:
                 "group_id": group_id,
             }
             data = await client._request("GET", "/homework/operations/list", params=params)
-            if not data:
+            if not isinstance(data, list) or not data:
                 break
 
-            items.extend(_normalize_homework_item(item) for item in data)
-            if len(data) < page_size:
+            added = 0
+            for raw_item in data:
+                hw = _normalize_homework_item(raw_item)
+                if hw.id in seen_ids:
+                    continue
+                seen_ids.add(hw.id)
+                items.append(hw)
+                added += 1
+
+            if added == 0:
                 break
 
         return HomeworkList(root=items)
