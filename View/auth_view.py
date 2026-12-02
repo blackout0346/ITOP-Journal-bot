@@ -76,7 +76,7 @@ def register_auth_view(
             await ui.show_screen(
                 bot,
                 message.chat.id,
-                "👋 <b>Привет! Я бот Журнала ITTOP Academy.</b>\n\n"
+                "👋 <b>Привет! Я бот Журнала IT TOP Academy.</b>\n\n"
                 "Вы уже вошли в Журнал. Выберите нужный раздел на клавиатуре ниже:"
                 + app_hint,
                 reply_markup=main_menu_keyboard(webapp_url),
@@ -87,7 +87,7 @@ def register_auth_view(
         await ui.show_screen(
             bot,
             message.chat.id,
-            "👋 <b>Привет! Я бот Журнала ITTOP Academy.</b>\n\n"
+            "👋 <b>Привет! Я бот Журнала IT TOP Academy.</b>\n\n"
             "Войдите через <b>🔑 Войти</b> (или <code>/login логин пароль</code>)"
             + app_hint,
             reply_markup=login_keyboard(webapp_url),

@@ -74,7 +74,7 @@ def register_help_view(
             await ui.show_screen(
                 bot,
                 message.chat.id,
-                "📱 <b>ITTOP Журнал Mini App</b>\n\n"
+                "📱 <b>IT TOP Журнал Mini App</b>\n\n"
                 "Нажмите кнопку ниже, чтобы открыть приложение со всеми разделами:",
                 reply_markup=kb,
                 user_message_id=message.message_id,
