@@ -479,7 +479,18 @@ class MiniAppServer:
         return await self._run_authed(request, _op)
 
     def build_app(self) -> web.Application:
-        app = web.Application()
+        @web.middleware
+        async def no_cache_static_middleware(
+            request: web.Request,
+            handler: Callable[[web.Request], Awaitable[web.StreamResponse]],
+        ) -> web.StreamResponse:
+            response = await handler(request)
+            if request.path == "/" or request.path.startswith("/static/"):
+                response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+                response.headers["Pragma"] = "no-cache"
+            return response
+
+        app = web.Application(middlewares=[no_cache_static_middleware])
         app.router.add_get("/", self.index)
         app.router.add_get("/health", self.health)
         app.router.add_static("/static", _STATIC_DIR)

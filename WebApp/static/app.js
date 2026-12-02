@@ -451,8 +451,10 @@
       </div>`;
   }
 
+  let schRequestSeq = 0;
   async function loadSchedule(mode = state.schTab) {
     state.schTab = mode;
+    const reqId = ++schRequestSeq;
     const box = $("schedule-content");
     box.innerHTML = `<div class="card"><p class="muted">Загрузка расписания...</p></div>`;
     let url = `/api/schedule?mode=${encodeURIComponent(mode)}`;
@@ -467,6 +469,7 @@
     }
     try {
       const res = await api(url);
+      if (reqId !== schRequestSeq) return;
       const items = res.items || [];
       if (mode === "week") {
         box.innerHTML = renderWeekFaq(res.date_start, items);
@@ -502,17 +505,21 @@
         )
         .join("");
     } catch (err) {
+      if (reqId !== schRequestSeq) return;
       box.innerHTML = `<div class="error-box">${escHtml(err.message)}</div>`;
     }
   }
 
   // --- Домашки ---
+  let hwRequestSeq = 0;
   async function loadHomework(status = state.hwTab) {
     state.hwTab = String(status);
+    const reqId = ++hwRequestSeq;
     const box = $("homework-content");
     box.innerHTML = `<div class="card"><p class="muted">Загрузка заданий...</p></div>`;
     try {
       const data = await api(`/api/homework?status=${encodeURIComponent(state.hwTab)}`);
+      if (reqId !== hwRequestSeq) return;
       const items = data.items || [];
       if (!items.length) {
         box.innerHTML = `<div class="card"><h3>Заданий нет</h3><p class="muted">В этой вкладке домашних заданий не найдено.</p></div>`;
@@ -545,6 +552,7 @@
         btn.addEventListener("click", () => openDownload(btn.dataset.hwDl));
       });
     } catch (err) {
+      if (reqId !== hwRequestSeq) return;
       box.innerHTML = `<div class="error-box">${escHtml(err.message)}</div>`;
     }
   }
@@ -767,18 +775,22 @@
   }
 
   // --- Учёба / Рейтинг / Метрики ---
+  let acRequestSeq = 0;
   async function loadAcademic(sub = state.acTab, force = false) {
     state.acTab = sub;
+    const reqId = ++acRequestSeq;
     const box = $("academic-content");
     if (!state.academicCache || force) {
       box.innerHTML = `<div class="card"><p class="muted">Загрузка аналитики...</p></div>`;
       try {
         state.academicCache = await api("/api/academic");
       } catch (err) {
+        if (reqId !== acRequestSeq) return;
         box.innerHTML = `<div class="error-box">${escHtml(err.message)}</div>`;
         return;
       }
     }
+    if (reqId !== acRequestSeq) return;
     const d = state.academicCache;
     if (sub === "leaders") {
       box.innerHTML =
@@ -933,47 +945,302 @@
     if (e.target === $("modal")) closeModal();
   });
 
+  function setActivePill(selector, attrName, value) {
+    let activeBtn = null;
+    document.querySelectorAll(selector).forEach((btn) => {
+      const isMatch = btn.dataset[attrName] === value;
+      btn.classList.toggle("active", isMatch);
+      if (isMatch) activeBtn = btn;
+    });
+    if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+      activeBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }
+
+  function selectScheduleTab(mode) {
+    setActivePill("[data-sch]", "sch", mode);
+    $("schedule-range-box").classList.toggle("hidden", mode !== "range");
+    loadSchedule(mode);
+  }
+
+  function selectHomeworkTab(status) {
+    const val = String(status);
+    setActivePill("[data-hw]", "hw", val);
+    loadHomework(val);
+  }
+
+  function selectAcademicTab(sub) {
+    setActivePill("[data-ac]", "ac", sub);
+    loadAcademic(sub);
+  }
+
+  function resetSwipeVisuals() {
+    document.querySelectorAll(".swipe-area").forEach((el) => {
+      el.style.transition = "";
+      el.style.transform = "";
+      el.style.opacity = "";
+    });
+  }
+
+  function attachSectionSwipe() {
+    const appRoot = $("app") || document.body;
+    const mainView = $("main-view");
+    if (!mainView) return;
+
+    const SECTIONS = {
+      "tab-schedule": {
+        swipeId: "schedule-swipe",
+        selector: "[data-sch]",
+        getValue: (btn) => btn.dataset.sch,
+        getCurrent: () => state.schTab,
+        select: selectScheduleTab,
+      },
+      "tab-homework": {
+        swipeId: "homework-swipe",
+        selector: "[data-hw]",
+        getValue: (btn) => btn.dataset.hw,
+        getCurrent: () => state.hwTab,
+        select: selectHomeworkTab,
+      },
+      "tab-academic": {
+        swipeId: "academic-swipe",
+        selector: "[data-ac]",
+        getValue: (btn) => btn.dataset.ac,
+        getCurrent: () => state.acTab,
+        select: selectAcademicTab,
+      },
+    };
+
+    let gesture = null;
+    let animSeq = 0;
+    let lastTouchTs = 0;
+
+    function getOverflowScroller(target) {
+      if (!target || !target.closest) return null;
+      const scroller = target.closest(".seg-bar, .week-grid-wrap, .table-wrap");
+      if (!scroller) return null;
+      return scroller.scrollWidth > scroller.clientWidth + 2 ? scroller : null;
+    }
+
+    function canScrollerMove(scroller, dx) {
+      if (!scroller) return false;
+      if (scroller.classList.contains("seg-bar")) return true;
+      if (dx < 0) {
+        return scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2;
+      }
+      if (dx > 0) {
+        return scroller.scrollLeft > 2;
+      }
+      return false;
+    }
+
+    function clearSwipeStylesLater(el, delayMs, token) {
+      setTimeout(() => {
+        if (token !== animSeq) return;
+        el.style.transition = "";
+        el.style.transform = "";
+        el.style.opacity = "";
+      }, delayMs);
+    }
+
+    function beginGesture(clientX, clientY, target, mode) {
+      if (mainView.classList.contains("hidden")) return null;
+      if (!$("modal").classList.contains("hidden")) return null;
+      if (target && target.closest && target.closest("#bottom-nav, .topbar, #modal")) return null;
+      if (target && target.closest && target.closest("input, textarea, select, option")) return null;
+      if (mode === "mouse" && target && target.closest && target.closest("button, a, label")) return null;
+
+      const activePanel = mainView.querySelector(".tab-panel.active");
+      const cfg = activePanel ? SECTIONS[activePanel.id] : null;
+      if (!cfg) return null;
+
+      const swipeEl = $(cfg.swipeId) || activePanel.querySelector(".content-list") || activePanel;
+      if (!swipeEl) return null;
+
+      animSeq += 1;
+      return {
+        mode,
+        cfg,
+        swipeEl,
+        scroller: getOverflowScroller(target),
+        startX: clientX,
+        startY: clientY,
+        startTime: Date.now(),
+        dx: 0,
+        lock: null,
+      };
+    }
+
+    function moveGesture(clientX, clientY, preventDefaultFn) {
+      if (!gesture) return;
+      const dx = clientX - gesture.startX;
+      const dy = clientY - gesture.startY;
+
+      if (gesture.lock === null) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dy) > Math.abs(dx) * 1.4) {
+          gesture.lock = "vertical";
+          return;
+        }
+        if (canScrollerMove(gesture.scroller, dx)) {
+          gesture = null;
+          return;
+        }
+        gesture.lock = "horizontal";
+        if (gesture.mode === "mouse") {
+          document.body.classList.add("is-swiping");
+          const sel = window.getSelection ? window.getSelection() : null;
+          if (sel && sel.removeAllRanges) sel.removeAllRanges();
+        }
+      }
+
+      if (gesture.lock !== "horizontal") return;
+      if (preventDefaultFn) preventDefaultFn();
+
+      gesture.dx = dx;
+      const buttons = Array.from(document.querySelectorAll(gesture.cfg.selector));
+      const currentIdx = buttons.findIndex((b) => gesture.cfg.getValue(b) === gesture.cfg.getCurrent());
+      const atBoundary =
+        (currentIdx <= 0 && dx > 0) ||
+        (currentIdx >= buttons.length - 1 && dx < 0);
+
+      const offset = atBoundary
+        ? Math.max(-44, Math.min(44, dx * 0.24))
+        : Math.max(-160, Math.min(160, dx * 0.72));
+
+      gesture.swipeEl.style.transition = "none";
+      gesture.swipeEl.style.transform = `translateX(${offset}px)`;
+      gesture.swipeEl.style.opacity = String(Math.max(0.6, 1 - Math.abs(offset) / 340));
+    }
+
+    function finishSwipe(cancelled) {
+      document.body.classList.remove("is-swiping");
+      if (!gesture) return;
+      const { cfg, swipeEl, dx, startTime, lock } = gesture;
+      gesture = null;
+      if (lock !== "horizontal") return;
+
+      const token = ++animSeq;
+      if (cancelled) {
+        swipeEl.style.transition = "transform 200ms ease-out, opacity 200ms ease-out";
+        swipeEl.style.transform = "translateX(0)";
+        swipeEl.style.opacity = "1";
+        clearSwipeStylesLater(swipeEl, 220, token);
+        return;
+      }
+
+      const buttons = Array.from(document.querySelectorAll(cfg.selector));
+      const currentIdx = buttons.findIndex((b) => cfg.getValue(b) === cfg.getCurrent());
+      const elapsed = Date.now() - startTime;
+      const triggered = Math.abs(dx) >= 48 || (Math.abs(dx) >= 24 && elapsed < 260);
+      const dir = dx < 0 ? 1 : -1;
+      const nextIdx = currentIdx + dir;
+
+      if (triggered && currentIdx !== -1 && nextIdx >= 0 && nextIdx < buttons.length) {
+        const nextVal = cfg.getValue(buttons[nextIdx]);
+        swipeEl.style.transition = "none";
+        swipeEl.style.transform = `translateX(${dir * 48}px)`;
+        swipeEl.style.opacity = "0.25";
+        cfg.select(nextVal);
+        if (tg && tg.HapticFeedback && typeof tg.HapticFeedback.selectionChanged === "function") {
+          tg.HapticFeedback.selectionChanged();
+        }
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (token !== animSeq) return;
+            swipeEl.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out";
+            swipeEl.style.transform = "translateX(0)";
+            swipeEl.style.opacity = "1";
+            clearSwipeStylesLater(swipeEl, 240, token);
+          });
+        });
+      } else {
+        swipeEl.style.transition = "transform 200ms ease-out, opacity 200ms ease-out";
+        swipeEl.style.transform = "translateX(0)";
+        swipeEl.style.opacity = "1";
+        clearSwipeStylesLater(swipeEl, 220, token);
+      }
+    }
+
+    appRoot.addEventListener(
+      "touchstart",
+      (e) => {
+        lastTouchTs = Date.now();
+        if (e.touches.length !== 1) {
+          gesture = null;
+          return;
+        }
+        const touch = e.touches[0];
+        gesture = beginGesture(touch.clientX, touch.clientY, e.target, "touch");
+      },
+      { passive: true }
+    );
+
+    appRoot.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!gesture || gesture.mode !== "touch") return;
+        if (e.touches.length !== 1) {
+          finishSwipe(true);
+          return;
+        }
+        const touch = e.touches[0];
+        moveGesture(touch.clientX, touch.clientY, () => {
+          if (e.cancelable) e.preventDefault();
+        });
+      },
+      { passive: false }
+    );
+
+    appRoot.addEventListener("touchend", () => finishSwipe(false), { passive: true });
+    appRoot.addEventListener("touchcancel", () => finishSwipe(true), { passive: true });
+
+    appRoot.addEventListener("mousedown", (e) => {
+      if (Date.now() - lastTouchTs < 700 || e.button !== 0) return;
+      gesture = beginGesture(e.clientX, e.clientY, e.target, "mouse");
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!gesture || gesture.mode !== "mouse") return;
+      moveGesture(e.clientX, e.clientY);
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!gesture || gesture.mode !== "mouse") return;
+      finishSwipe(false);
+    });
+  }
+
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
+      resetSwipeVisuals();
       document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       const tab = btn.dataset.tab;
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
       $(`tab-${tab}`).classList.add("active");
 
-      if (tab === "schedule") loadSchedule(state.schTab);
-      if (tab === "homework") loadHomework(state.hwTab);
-      if (tab === "academic") loadAcademic(state.acTab);
+      if (tab === "schedule") selectScheduleTab(state.schTab);
+      if (tab === "homework") selectHomeworkTab(state.hwTab);
+      if (tab === "academic") selectAcademicTab(state.acTab);
       if (tab === "profile") loadProfile();
     });
   });
 
   document.querySelectorAll("[data-sch]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-sch]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      const mode = btn.dataset.sch;
-      $("schedule-range-box").classList.toggle("hidden", mode !== "range");
-      if (mode !== "range") loadSchedule(mode);
-    });
+    btn.addEventListener("click", () => selectScheduleTab(btn.dataset.sch));
   });
   $("btn-sch-range").addEventListener("click", () => loadSchedule("range"));
 
   document.querySelectorAll("[data-hw]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-hw]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      loadHomework(btn.dataset.hw);
-    });
+    btn.addEventListener("click", () => selectHomeworkTab(btn.dataset.hw));
   });
 
   document.querySelectorAll("[data-ac]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-ac]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      loadAcademic(btn.dataset.ac);
-    });
+    btn.addEventListener("click", () => selectAcademicTab(btn.dataset.ac));
   });
+
+  attachSectionSwipe();
 
   async function bootstrap() {
     try {
