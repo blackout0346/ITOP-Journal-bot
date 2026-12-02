@@ -120,6 +120,8 @@
     hwTab: "3",
     schTab: "day",
     acTab: "leaders",
+    monthDate: new Date().toISOString().slice(0, 7) + "-01",
+    monthSelectedDates: new Set(),
   };
 
   const $ = (id) => document.getElementById(id);
@@ -298,6 +300,7 @@
     "суббота",
     "воскресенье",
   ];
+  const WEEKDAYS_SHORT = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
 
   function fmtDateRu(isoStr) {
     const [y, m, d] = isoStr.split("-");
@@ -386,11 +389,85 @@
     });
   }
 
+  const MONTHS_UPPER = [
+    "ЯНВАРЬ",
+    "ФЕВРАЛЬ",
+    "МАРТ",
+    "АПРЕЛЬ",
+    "МАЙ",
+    "ИЮНЬ",
+    "ИЮЛЬ",
+    "АВГУСТ",
+    "СЕНТЯБРЬ",
+    "ОКТЯБРЬ",
+    "НОЯБРЬ",
+    "ДЕКАБРЬ",
+  ];
+
+  const CAL_ICON_SVG = `<svg class="cal-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.5" y="2.5" width="11" height="10" rx="1.6" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 5.8h11M4.5 1.3v2.2M9.5 1.3v2.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11.5" cy="11.5" r="3" fill="#35bfe0" stroke="currentColor" stroke-width="1.3"/><path d="M11.5 10.2v1.4l.9.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+
+  function shiftMonthIso(isoStr, deltaMonths) {
+    const [y, m] = (isoStr || new Date().toISOString().slice(0, 10)).split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1 + deltaMonths, 1));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function renderSelectedDayCard(iso, dayList) {
+    const [yy, mm, dd] = iso.split("-").map(Number);
+    const wdIdx = (new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay() + 6) % 7;
+    const countText = dayList.length ? `${dayList.length} пар` : "выходной";
+    const bodyHtml = dayList.length
+      ? dayList
+          .map(
+            (it) => `
+            <div class="faq-lesson">
+              <div class="lesson-head">
+                <span class="badge">${escHtml(it.lesson)} пара</span>
+                <span class="muted" style="margin:0">🕒 ${escHtml(it.started_at || "")}–${escHtml(it.finished_at || "")}</span>
+              </div>
+              <div class="week-lesson-subj">${escHtml(it.subject_name || "—")}</div>
+              <div class="week-lesson-meta">🏫 ${escHtml(it.room_name || "—")} · 👨‍🏫 ${escHtml(it.teacher_name || "—")}</div>
+            </div>`
+          )
+          .join("")
+      : `<div class="muted" style="margin:0">Занятий нет — выходной.</div>`;
+
+    return `
+      <div class="card month-day-card" data-month-day-card="${escAttr(iso)}">
+        <div class="lesson-head" style="margin-bottom:8px">
+          <strong style="text-transform:capitalize">${escHtml(WEEKDAYS_LOWER[wdIdx])} · ${escHtml(fmtDateRu(iso))}</strong>
+          <span class="badge">${escHtml(countText)}</span>
+        </div>
+        <div class="month-day-lessons">${bodyHtml}</div>
+      </div>`;
+  }
+
+  function renderMonthSelectedContainer(container, byDate) {
+    const selectedContainer = container.querySelector("#month-selected-list");
+    if (!selectedContainer) return;
+    if (!state.monthSelectedDates.size) {
+      selectedContainer.innerHTML = `<div class="card"><p class="muted" style="margin:0">Нажмите на день в календаре, чтобы посмотреть расписание.</p></div>`;
+      return;
+    }
+    const cardsHtml = Array.from(state.monthSelectedDates)
+      .map((iso) => renderSelectedDayCard(iso, byDate.get(iso) || []))
+      .join("");
+    selectedContainer.innerHTML = cardsHtml;
+  }
+
   function renderMonthGrid(refDateIso, items) {
     const [y, m] = (refDateIso || new Date().toISOString().slice(0, 10)).split("-").map(Number);
+    const monthPrefix = `${y}-${String(m).padStart(2, "0")}-`;
+    for (const selectedIso of Array.from(state.monthSelectedDates)) {
+      if (!selectedIso.startsWith(monthPrefix)) {
+        state.monthSelectedDates.delete(selectedIso);
+      }
+    }
+
     const firstDay = new Date(Date.UTC(y, m - 1, 1));
     const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const startPad = (firstDay.getUTCDay() + 6) % 7;
+    const todayIso = new Date().toISOString().slice(0, 10);
 
     const byDate = new Map();
     for (const item of items || []) {
@@ -403,52 +480,83 @@
       list.sort((a, b) => (a.lesson || 0) - (b.lesson || 0));
     }
 
-    const headCells = WEEKDAYS_LOWER
-      .map((name) => `<th><div class="week-day-head">${name}</div></th>`)
+    const headCells = WEEKDAYS_SHORT
+      .map((name) => `<div class="cal-head-cell">${name}</div>`)
       .join("");
 
     const cells = [];
     for (let i = 0; i < startPad; i++) {
-      cells.push(`<td class="week-cell empty"></td>`);
+      cells.push(`<div class="cal-cell empty" aria-hidden="true"></div>`);
     }
     for (let day = 1; day <= daysInMonth; day++) {
       const iso = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
       const dayList = byDate.get(iso) || [];
-      if (!dayList.length) {
-        cells.push(`<td class="week-cell empty"><div class="month-day-num">${String(day).padStart(2, "0")}.${String(m).padStart(2, "0")}</div></td>`);
-      } else {
-        const lessonsHtml = dayList
-          .map(
-            (it) => `
-            <div class="month-mini-item">
-              <div class="week-lesson-time">🕒 ${escHtml(it.started_at || "")}-${escHtml(it.finished_at || "")}</div>
-              <div class="week-lesson-subj">${escHtml(it.subject_name || "—")}</div>
-              <div class="week-lesson-meta">${escHtml(it.room_name || "")} · ${escHtml(it.teacher_name || "")}</div>
-            </div>`
-          )
-          .join("");
-        cells.push(`<td class="week-cell"><div class="month-day-num">${String(day).padStart(2, "0")}.${String(m).padStart(2, "0")}</div>${lessonsHtml}</td>`);
-      }
+      const hasLessons = dayList.length > 0;
+      const isSelected = state.monthSelectedDates.has(iso);
+      const isToday = iso === todayIso;
+      const cls = [
+        "cal-day",
+        hasLessons ? "has-lessons" : "no-lessons",
+        isSelected ? "selected" : "",
+        isToday ? "today" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      cells.push(
+        `<button type="button" class="${cls}" data-cal-day="${escAttr(iso)}" aria-pressed="${isSelected ? "true" : "false"}">` +
+          `<span>${day}</span>` +
+          `${hasLessons ? CAL_ICON_SVG : ""}` +
+        `</button>`
+      );
     }
     while (cells.length % 7 !== 0) {
-      cells.push(`<td class="week-cell empty"></td>`);
+      cells.push(`<div class="cal-cell empty" aria-hidden="true"></div>`);
     }
 
-    const rows = [];
-    for (let i = 0; i < cells.length; i += 7) {
-      rows.push(`<tr>${cells.slice(i, i + 7).join("")}</tr>`);
-    }
-
-    return `
-      <div class="card">
-        <h3>Расписание на месяц (${String(m).padStart(2, "0")}.${y})</h3>
-        <div class="week-grid-wrap">
-          <table class="week-grid">
-            <thead><tr>${headCells}</tr></thead>
-            <tbody>${rows.join("")}</tbody>
-          </table>
+    const html = `
+      <div class="card cal-card">
+        <div class="cal-nav">
+          <button type="button" class="cal-nav-btn" data-cal-nav="-1" aria-label="Предыдущий месяц">‹</button>
+          <div class="cal-nav-title">${MONTHS_UPPER[m - 1]} ${y}</div>
+          <button type="button" class="cal-nav-btn" data-cal-nav="1" aria-label="Следующий месяц">›</button>
         </div>
-      </div>`;
+        <div class="cal-grid cal-weekdays">${headCells}</div>
+        <div class="cal-grid cal-days">${cells.join("")}</div>
+      </div>
+      <div id="month-selected-list" class="month-selected-list"></div>`;
+
+    return { html, byDate, refIso: `${y}-${String(m).padStart(2, "0")}-01` };
+  }
+
+  function attachMonthGridHandlers(container, byDate, refIso) {
+    renderMonthSelectedContainer(container, byDate);
+
+    container.querySelectorAll("[data-cal-day]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const iso = btn.dataset.calDay;
+        if (!iso) return;
+        if (state.monthSelectedDates.has(iso)) {
+          state.monthSelectedDates.delete(iso);
+          btn.classList.remove("selected");
+          btn.setAttribute("aria-pressed", "false");
+        } else {
+          state.monthSelectedDates.add(iso);
+          btn.classList.add("selected");
+          btn.setAttribute("aria-pressed", "true");
+        }
+        renderMonthSelectedContainer(container, byDate);
+      });
+    });
+
+    container.querySelectorAll("[data-cal-nav]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const delta = Number(btn.dataset.calNav || 0);
+        state.monthDate = shiftMonthIso(refIso, delta);
+        state.monthSelectedDates.clear();
+        loadSchedule("month");
+      });
+    });
   }
 
   let schRequestSeq = 0;
@@ -458,7 +566,9 @@
     const box = $("schedule-content");
     box.innerHTML = `<div class="card"><p class="muted">Загрузка расписания...</p></div>`;
     let url = `/api/schedule?mode=${encodeURIComponent(mode)}`;
-    if (mode === "range") {
+    if (mode === "month") {
+      url += `&date=${encodeURIComponent(state.monthDate)}`;
+    } else if (mode === "range") {
       const start = $("sch-start").value;
       const end = $("sch-end").value;
       if (!start || !end) {
@@ -477,7 +587,9 @@
         return;
       }
       if (mode === "month") {
-        box.innerHTML = renderMonthGrid(res.date, items);
+        const rendered = renderMonthGrid(res.date || state.monthDate, items);
+        box.innerHTML = rendered.html;
+        attachMonthGridHandlers(box, rendered.byDate, rendered.refIso);
         return;
       }
       if (mode === "events" || mode === "range") {

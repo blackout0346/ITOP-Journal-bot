@@ -682,3 +682,145 @@ textarea {
   border: 1px solid var(--border);
   background: var(--bg);
 }
+
+.cal-card {
+  padding: 12px;
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.cal-nav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--accent);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-nav-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  min-width: 132px;
+  text-align: center;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.cal-weekdays {
+  margin-bottom: 6px;
+}
+
+.cal-head-cell {
+  background: #4e5253;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 6px 2px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cal-cell.empty {
+  min-height: 42px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: rgba(148, 163, 184, 0.04);
+}
+
+.cal-day {
+  position: relative;
+  min-height: 42px;
+  border-radius: 6px;
+  border: 1.5px solid transparent;
+  padding: 4px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.cal-day:active {
+  transform: scale(0.96);
+}
+
+.cal-day.has-lessons {
+  background: #60a5fa;
+  color: #ffffff;
+}
+
+.cal-day.no-lessons {
+  background: #abcaeb;
+  color: #0f172a;
+}
+
+.cal-day.today:not(.selected) {
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.cal-day.selected {
+  transform: translateY(1px);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--accent), inset 0 2px 5px rgba(0, 0, 0, 0.32);
+}
+
+.cal-day.selected::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.cal-day.has-lessons.selected {
+  background: #7594bd;
+}
+
+.cal-day.no-lessons.selected {
+  background: #92a3b7;
+  color: #ffffff;
+}
+
+.cal-icon {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  opacity: 0.95;
+}
+
+.month-selected-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.month-day-lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
