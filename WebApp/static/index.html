@@ -52,14 +52,16 @@
           <button class="seg-btn" data-sch="events">События</button>
           <button class="seg-btn" data-sch="range">Период</button>
         </div>
-        <div id="schedule-range-box" class="card hidden">
-          <div class="row-gap">
-            <input id="sch-start" type="date" />
-            <input id="sch-end" type="date" />
-            <button id="btn-sch-range" class="btn small" type="button">Показать</button>
+        <div id="schedule-swipe" class="swipe-area">
+          <div id="schedule-range-box" class="card hidden">
+            <div class="row-gap">
+              <input id="sch-start" type="date" />
+              <input id="sch-end" type="date" />
+              <button id="btn-sch-range" class="btn small" type="button">Показать</button>
+            </div>
           </div>
+          <div id="schedule-content" class="content-list"></div>
         </div>
-        <div id="schedule-content" class="content-list"></div>
       </section>
 
       <!-- Вкладка: Домашки -->
@@ -70,7 +72,9 @@
           <button class="seg-btn" data-hw="2">Проверяются</button>
           <button class="seg-btn" data-hw="5">Удалённые</button>
         </div>
-        <div id="homework-content" class="content-list"></div>
+        <div id="homework-swipe" class="swipe-area">
+          <div id="homework-content" class="content-list"></div>
+        </div>
       </section>
 
       <!-- Вкладка: Учёба -->
@@ -82,7 +86,9 @@
           <button class="seg-btn" data-ac="metrics">Графики</button>
           <button class="seg-btn" data-ac="perf">Успеваемость</button>
         </div>
-        <div id="academic-content" class="content-list"></div>
+        <div id="academic-swipe" class="swipe-area">
+          <div id="academic-content" class="content-list"></div>
+        </div>
       </section>
 
       <!-- Вкладка: Профиль -->
