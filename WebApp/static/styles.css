@@ -697,7 +697,7 @@ textarea {
 }
 
 .cal-head-cell {
-  background: #2f7d8c;
+  background: #4e5253;
   color: #ffffff;
   border-radius: 6px;
   padding: 6px 2px;
@@ -735,12 +735,12 @@ textarea {
 }
 
 .cal-day.has-lessons {
-  background: #35bfe0;
+  background: #60a5fa;
   color: #ffffff;
 }
 
 .cal-day.no-lessons {
-  background: #8eb3ad;
+  background: #abcaeb;
   color: #0f172a;
 }
 
@@ -766,11 +766,11 @@ textarea {
 }
 
 .cal-day.has-lessons.selected {
-  background: #1b99b8;
+  background: #7594bd;
 }
 
 .cal-day.no-lessons.selected {
-  background: #5f8c85;
+  background: #92a3b7;
   color: #ffffff;
 }
 
