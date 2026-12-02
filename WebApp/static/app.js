@@ -256,7 +256,7 @@
     $("topbar-actions").classList.add("hidden");
     $("topbar-sub").textContent = "Требуется вход";
     if (errMsg) {
-      $("login-error").textContent = errMsg;
+      $("login-error").textContent ="На сайте ведутся технические работы. Сервис временно недоступен - скоро всё вернём в строй. Попробуйте зайти позже. ";
       $("login-error").classList.remove("hidden");
     } else {
       $("login-error").classList.add("hidden");
