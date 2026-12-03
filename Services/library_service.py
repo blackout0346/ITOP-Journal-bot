@@ -4,7 +4,7 @@ from .session_service import SessionService
 
 
 class LibraryService:
-    """Сервис библиотеки и квизов (client.library)."""
+
 
     def __init__(self, sessions: SessionService) -> None:
         self._sessions = sessions

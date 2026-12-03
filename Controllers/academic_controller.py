@@ -6,7 +6,7 @@ from .helpers import esc, format_data_response, run_api_action
 
 
 class AcademicController:
-    """Контроллер метрик, успеваемости, рейтинга и счётчиков."""
+
 
     def __init__(
         self,
@@ -18,7 +18,7 @@ class AcademicController:
         self._rating = rating
         self._counts = counts
 
-    # --- Рейтинг ---
+
 
     async def get_group_leaders_text(self, user_id: int) -> str:
         def _format(entries) -> str:
@@ -114,7 +114,6 @@ class AcademicController:
             lambda data: format_data_response("Четвертные оценки", data),
         )
 
-    # --- Счётчики ---
 
     async def get_page_counters_text(self, user_id: int) -> str:
         return await run_api_action(

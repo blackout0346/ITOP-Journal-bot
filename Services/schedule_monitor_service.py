@@ -25,7 +25,7 @@ class ScheduleChange:
 
 
 class ScheduleMonitorService:
-    """Отслеживает изменения расписания на сегодня и завтра для каждого студента."""
+
 
     def __init__(
         self,
@@ -77,7 +77,7 @@ class ScheduleMonitorService:
             await drop_session(user_id)
 
     async def restore_subscriptions(self) -> int:
-        """Восстанавливает подписки на уведомления из Redis для активных сессий."""
+
         if self._cache is None or not self._cache.enabled:
             return 0
 

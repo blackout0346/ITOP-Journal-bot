@@ -4,7 +4,7 @@ from .session_service import SessionService
 
 
 class PaymentService:
-    """Сервис оплат и договоров (client.payment)."""
+
 
     def __init__(self, sessions: SessionService) -> None:
         self._sessions = sessions

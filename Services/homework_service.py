@@ -12,7 +12,7 @@ from .session_service import SessionService
 
 
 def _normalize_homework_item(raw: Any) -> HomeworkItem:
-    """Нормализует ответ API перед валидацией HomeworkItem (напр. dict в homework_comment)."""
+
     if not isinstance(raw, dict):
         return HomeworkItem.model_validate(raw)
 
@@ -25,7 +25,7 @@ def _normalize_homework_item(raw: Any) -> HomeworkItem:
 
 
 class HomeworkService:
-    """Сервис домашних заданий (client.homework)."""
+
 
     def __init__(self, sessions: SessionService) -> None:
         self._sessions = sessions

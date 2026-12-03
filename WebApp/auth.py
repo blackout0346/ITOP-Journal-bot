@@ -11,10 +11,7 @@ def verify_telegram_init_data(
     *,
     max_age_seconds: int = 86400,
 ) -> int | None:
-    """
-    Проверяет подпись Telegram WebApp initData (HMAC-SHA256) и возвращает user_id.
-    Возвращает None, если подпись невалидна или данные устарели.
-    """
+
     if not init_data or not bot_token:
         return None
 

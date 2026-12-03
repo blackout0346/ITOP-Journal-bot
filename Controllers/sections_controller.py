@@ -23,7 +23,7 @@ from .helpers import esc, format_data_response, run_api_action
 
 
 class SectionsController:
-    """Контроллер дополнительных разделов API и универсального вызова методов."""
+
 
     def __init__(
         self,
@@ -65,7 +65,7 @@ class SectionsController:
             lambda data: format_data_response(title, data),
         )
 
-    # --- Библиотека ---
+
     async def library_opened_interview(self, user_id: int) -> str:
         return await self._call("Открытое интервью", lambda: self._library.get_opened_interview(user_id))
 
@@ -113,7 +113,7 @@ class SectionsController:
     async def portfolio_history(self, user_id: int) -> str:
         return await self._call("История портфолио", lambda: self._portfolio.get_history(user_id))
 
-    # --- Контакты ---
+
     async def contacts_info(self, user_id: int) -> str:
         return await self._call("Контакты", lambda: self._contacts.get_contacts(user_id))
 
@@ -126,7 +126,7 @@ class SectionsController:
     async def contacts_emails(self, user_id: int) -> str:
         return await self._call("Список email", lambda: self._contacts.emails_list(user_id))
 
-    # --- Отзывы и обратная связь ---
+
     async def reviews_list(self, user_id: int) -> str:
         return await self._call("Отзывы", lambda: self._feedback.list_reviews(user_id))
 
@@ -155,7 +155,7 @@ class SectionsController:
     async def stories_login(self, user_id: int) -> str:
         return await self._call("Истории страницы входа", lambda: self._news.get_login_page_stories(user_id))
 
-    # --- Сигналы ---
+
     async def signals_list(self, user_id: int) -> str:
         return await self._call("Сигналы / обращения", lambda: self._signal.list_(user_id))
 
@@ -174,7 +174,7 @@ class SectionsController:
     async def signals_comments(self, user_id: int) -> str:
         return await self._call("Комментарии к сигналам", lambda: self._signal.signals_comments(user_id))
 
-    # --- Публичные данные и файлы ---
+
     async def public_languages(self, user_id: int) -> str:
         return await self._call("Языки", lambda: self._public_files.get_languages(user_id))
 
@@ -190,7 +190,7 @@ class SectionsController:
     async def file_url(self, user_id: int, file_id: str) -> str:
         return await self._call(f"Файл {file_id}", lambda: self._public_files.get_file_url(user_id, file_id))
 
-    # --- Универсальный вызов любого метода библиотеки через /api <endpoint.method> [json] ---
+
 
     def _raw_registry(self, user_id: int, payload: dict[str, Any]) -> dict[str, Callable[[], Awaitable[Any]]]:
         return {
@@ -210,7 +210,7 @@ class SectionsController:
             "schedule.get_month_events": lambda: self._schedule.get_month_events(
                 user_id, payload.get("date", payload.get("target_date"))
             ),
-            # homework
+
             "homework.get_counters": lambda: self._homeworks.get_counters(user_id),
             "homework.get_group_history": lambda: self._homeworks.get_group_history(user_id, **payload),
             "homework.get_evaluation_tags": lambda: self._homeworks.get_evaluation_tags(user_id),
@@ -233,7 +233,7 @@ class SectionsController:
                 spent_minutes=payload.get("spent_minutes", "00"),
             ),
             "homework.rate_homework": lambda: self._homeworks.rate_homework(user_id, **payload),
-            # metrics
+
             "metrics.get_future_exams": lambda: self._metrics.get_future_exams(user_id),
             "metrics.get_activity": lambda: self._metrics.get_activity(user_id),
             "metrics.get_progress_chart": lambda: self._metrics.get_progress_chart(user_id),
@@ -241,12 +241,12 @@ class SectionsController:
             "metrics.get_average_grade": lambda: self._metrics.get_average_grade(user_id),
             "metrics.get_academic_performance": lambda: self._metrics.get_academic_performance(user_id),
             "metrics.get_attendance_statistic": lambda: self._metrics.get_attendance_statistic(user_id),
-            # rating
+
             "rating.get_leader_stream_points": lambda: self._rating.get_stream_points(user_id),
             "rating.get_leader_stream": lambda: self._rating.get_leader_stream(user_id),
             "rating.get_leader_group_points": lambda: self._rating.get_group_points(user_id),
             "rating.get_group_leaders": lambda: self._rating.get_group_leaders(user_id),
-            # authmanager
+
             "authmanager.file_token": lambda: self._sessions.get_file_token(user_id, payload or None),
             "authmanager.handoff": lambda: self._sessions.handoff(user_id, payload or None),
             "authmanager.reset_password": lambda: self._sessions.reset_password(user_id, payload),
@@ -255,7 +255,7 @@ class SectionsController:
             "authmanager.login_as_student": lambda: self._sessions.login_as_student(user_id, payload),
             "authmanager.login_market_admin": lambda: self._sessions.login_market_admin(user_id, payload),
             "authmanager.logout_as_student": lambda: self._sessions.logout_as_student(user_id, payload or None),
-            # user / profile / settings_extra
+
             "user.get_info": lambda: self._profiles.get_user_info(user_id),
             "profile.get_student_achievements": lambda: self._profiles.get_student_achievements(user_id),
             "profile.get_settings": lambda: self._profiles.get_settings(user_id),
@@ -269,12 +269,12 @@ class SectionsController:
             "settings_extra.change_current_group": lambda: self._profiles.change_current_group(user_id, payload),
             "settings_extra.get_admin_groups": lambda: self._profiles.get_admin_groups(user_id, **payload),
             "settings_extra.get_admin_group_students": lambda: self._profiles.get_admin_group_students(user_id, **payload),
-            # count
+
             "count.get_page_counters": lambda: self._counts.get_page_counters(user_id, **payload),
             "count.get_library_count": lambda: self._counts.get_library_count(user_id),
             "count.get_homework_count": lambda: self._counts.get_homework_count(user_id),
             "count.set_view_materials": lambda: self._counts.set_view_materials(user_id, payload or None),
-            # library
+
             "library.get_opened_interview": lambda: self._library.get_opened_interview(user_id),
             "library.list_": lambda: self._library.list_(user_id, **payload),
             "library.list_all": lambda: self._library.list_all(user_id, **payload),
@@ -285,7 +285,7 @@ class SectionsController:
             "library.quiz_finish": lambda: self._library.quiz_finish(user_id, payload),
             "library.quiz_delay_interview": lambda: self._library.quiz_delay_interview(user_id, payload or None),
             "library.quiz_get_time_between_retries": lambda: self._library.quiz_get_time_between_retries(user_id, **payload),
-            # payment
+
             "payment.check_epay_link": lambda: self._payment.check_epay_link(user_id),
             "payment.create_epay_link": lambda: self._payment.create_epay_link(user_id, payload or None),
             "payment.get_schedule": lambda: self._payment.get_schedule(user_id),
@@ -295,20 +295,20 @@ class SectionsController:
             "payment.get_contract": lambda: self._payment.get_contract(user_id, payload or None),
             "payment.create_link": lambda: self._payment.create_link(user_id, payload or None),
             "payment.download_requisites": lambda: self._payment.download_requisites(user_id, **payload),
-            # progress
+
             "progress.get_student_visits": lambda: self._metrics.get_student_visits(user_id),
             "progress.get_student_exams": lambda: self._metrics.get_student_exams(user_id),
             "progress.get_plan_url": lambda: self._metrics.get_plan_url(user_id, **payload),
             "progress.get_school_quarterly_grades": lambda: self._metrics.get_school_quarterly_grades(user_id, **payload),
             "progress.upload_student_exams_file": lambda: self._metrics.upload_student_exams_file(user_id, payload or None),
-            # portfolio
+
             "portfolio.list_": lambda: self._portfolio.list_(user_id),
             "portfolio.get_design_teachers": lambda: self._portfolio.get_design_teachers(user_id),
             "portfolio.get_design_specs": lambda: self._portfolio.get_design_specs(user_id, **payload),
             "portfolio.get_history": lambda: self._portfolio.get_history(user_id, **payload),
             "portfolio.create": lambda: self._portfolio.create(user_id, payload),
             "portfolio.delete": lambda: self._portfolio.delete(user_id, payload),
-            # contacts
+
             "contacts.check_mailing_confirmation": lambda: self._contacts.check_mailing_confirmation(user_id),
             "contacts.get_contacts": lambda: self._contacts.get_contacts(user_id),
             "contacts.check_unsubscription_key": lambda: self._contacts.check_unsubscription_key(user_id, **payload),
@@ -321,7 +321,7 @@ class SectionsController:
             "contacts.send_teach": lambda: self._contacts.send_teach(user_id, payload),
             "contacts.sms_send_code": lambda: self._contacts.sms_send_code(user_id, payload),
             "contacts.sms_verified_phone": lambda: self._contacts.sms_verified_phone(user_id, payload),
-            # reviews / feedback
+
             "reviews.list_": lambda: self._feedback.list_reviews(user_id),
             "reviews.get_instruction": lambda: self._feedback.get_reviews_instruction(user_id),
             "feedback.get_evaluate_lesson_list": lambda: self._feedback.get_evaluate_lesson_list(user_id),
@@ -330,7 +330,7 @@ class SectionsController:
             "feedback.evaluate_lesson": lambda: self._feedback.evaluate_lesson(user_id, payload),
             "feedback.evaluate_academy_day": lambda: self._feedback.evaluate_academy_day(user_id, payload),
             "feedback.comment_academy_day": lambda: self._feedback.comment_academy_day(user_id, payload),
-            # news / story
+
             "news.get_latest": lambda: self._news.get_latest(user_id),
             "news.count_unread": lambda: self._news.count_unread(user_id),
             "news.detail": lambda: self._news.detail(user_id, **payload),
@@ -338,7 +338,7 @@ class SectionsController:
             "story.get_stories": lambda: self._news.get_stories(user_id),
             "story.get_login_page_stories": lambda: self._news.get_login_page_stories(user_id),
             "story.send_lead": lambda: self._news.send_lead(user_id, payload),
-            # signal
+
             "signal.list_": lambda: self._signal.list_(user_id),
             "signal.count_unread": lambda: self._signal.count_unread(user_id),
             "signal.create": lambda: self._signal.create(user_id, payload),
@@ -365,7 +365,7 @@ class SectionsController:
         method_key: str,
         payload: dict[str, Any] | None = None,
     ) -> Any:
-        """Вызывает произвольный метод API и возвращает сырые данные (без HTML)."""
+
         args = payload or {}
         registry = self._raw_registry(user_id, args)
         handler = registry.get(method_key)

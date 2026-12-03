@@ -332,7 +332,7 @@
     $("modal-body").innerHTML = "";
   }
 
-  // --- Расписание ---
+
   const WEEKDAYS_LOWER = [
     "понедельник",
     "вторник",
@@ -672,7 +672,7 @@
     }
   }
 
-  // --- Домашки ---
+
   let hwRequestSeq = 0;
   async function loadHomework(status = state.hwTab) {
     state.hwTab = String(status);
@@ -949,7 +949,7 @@
     return `<div class="card"><h3>${escHtml(title)}</h3>${rows}</div>`;
   }
 
-  // --- Учёба / Рейтинг / Метрики ---
+
   let acRequestSeq = 0;
   async function loadAcademic(sub = state.acTab, force = false) {
     state.acTab = sub;
@@ -1047,7 +1047,7 @@
     return `<div class="card"><h3>🏆 Достижения (получено ${unlockedCount} из ${items.length})</h3></div>${cards}`;
   }
 
-  // --- Профиль ---
+
   async function loadProfile() {
     const box = $("profile-content");
     box.innerHTML = `<div class="card"><p class="muted">Загрузка профиля...</p></div>`;

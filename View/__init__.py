@@ -35,7 +35,7 @@ def register_views(
     webapp_url: str = "",
     webapp_port: int = 8080,
 ) -> None:
-    """Регистрирует все View-обработчики в боте."""
+
     ui = ScreenManager()
     register_auth_view(bot, auth_controller, ui, webapp_url=webapp_url)
     register_schedule_view(bot, schedule_controller, ui)

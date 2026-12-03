@@ -4,12 +4,12 @@ from .session_service import SessionService
 
 
 class FeedbackService:
-    """Сервис отзывов и оценки занятий (client.reviews, client.feedback)."""
+
 
     def __init__(self, sessions: SessionService) -> None:
         self._sessions = sessions
 
-    # --- client.reviews ---
+
 
     async def list_reviews(self, user_id: int) -> Any:
         client = self._sessions.get_client(user_id)
@@ -19,7 +19,7 @@ class FeedbackService:
         client = self._sessions.get_client(user_id)
         return await client.reviews.get_instruction()
 
-    # --- client.feedback ---
+
 
     async def get_evaluate_lesson_list(self, user_id: int) -> Any:
         client = self._sessions.get_client(user_id)

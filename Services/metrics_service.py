@@ -6,7 +6,7 @@ from .session_service import SessionService
 
 
 class MetricsService:
-    """Сервис метрик и успеваемости (client.metrics, client.progress)."""
+
 
     def __init__(self, sessions: SessionService) -> None:
         self._sessions = sessions
@@ -41,7 +41,7 @@ class MetricsService:
         client = self._sessions.get_client(user_id)
         return await client.metrics.get_attendance_statistic()
 
-    # --- client.progress ---
+
 
     async def get_student_visits(self, user_id: int) -> Any:
         client = self._sessions.get_client(user_id)

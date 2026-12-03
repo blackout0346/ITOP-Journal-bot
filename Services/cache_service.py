@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 def _to_json_compatible(value: Any) -> Any:
-    """Преобразует Pydantic-модели, даты и коллекции к JSON-совместимым типам."""
+
     if isinstance(value, BaseModel):
         return value.model_dump(mode="json", by_alias=True)
     if isinstance(value, (datetime, date)):
@@ -59,7 +59,7 @@ def _hash_params(params: Mapping[str, Any] | None) -> str:
 
 
 class RedisCacheService:
-    """Асинхронный сервис кэширования в Redis с безопасным fallback при недоступности."""
+
 
     CACHE_MISS = _CACHE_MISS
 
@@ -137,7 +137,7 @@ class RedisCacheService:
 
     @contextmanager
     def bypass_get_cache(self) -> Iterator[None]:
-        """Временно отключает внутренний кэш HTTP GET на время доменного запроса."""
+
         token = _BYPASS_GET_CACHE.set(True)
         try:
             yield

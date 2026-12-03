@@ -6,7 +6,7 @@ from .session_service import SessionService
 
 
 class RatingService:
-    """Сервис рейтинга (client.rating)."""
+
 
     def __init__(
         self,

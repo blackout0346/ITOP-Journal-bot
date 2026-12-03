@@ -58,7 +58,7 @@ async def main() -> None:
     )
     bot.add_custom_filter(StateFilter(bot))
 
-    # 1. Инициализируем кэш Redis и Services (все модули API Top Academy)
+
     cache_service = RedisCacheService(
         redis_url=cfg.redis_url,
         enabled=cfg.redis_enabled,
@@ -130,7 +130,7 @@ async def main() -> None:
         interval_seconds=cfg.schedule_check_interval,
     )
 
-    # 3. Запускаем HTTP-сервер Mini App
+
     mini_app = MiniAppServer(
         bot_token=cfg.bot_token,
         sessions=session_service,
@@ -155,7 +155,7 @@ async def main() -> None:
             cfg.webapp_port,
         )
 
-    # 4. Регистрируем Views и меню команд в боте
+
     register_views(
         bot=bot,
         auth_controller=auth_controller,
@@ -170,7 +170,7 @@ async def main() -> None:
     )
     await setup_bot_commands(bot, webapp_url=cfg.webapp_url)
 
-    # 5. Запускаем фоновую проверку изменений расписания и polling бота
+
     logger.info("Бот запущен (polling)...")
     monitor_task = asyncio.create_task(notification_controller.run_polling_loop(bot))
     try:

@@ -9,7 +9,7 @@ from .session_service import SessionService
 
 
 class ScheduleService:
-    """Сервис расписания (client.schedule)."""
+
 
     def __init__(
         self,
@@ -54,7 +54,7 @@ class ScheduleService:
         user_id: int,
         target_date: str | datetime | date,
     ) -> ScheduleDay:
-        """Загружает расписание на день напрямую из API и обновляет кэш."""
+
         return await self.get_day(user_id, target_date, use_cache=False)
 
     async def get_month(

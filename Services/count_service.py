@@ -6,7 +6,7 @@ from .session_service import SessionService
 
 
 class CountService:
-    """Сервис счётчиков (client.count)."""
+
 
     def __init__(self, sessions: SessionService) -> None:
         self._sessions = sessions

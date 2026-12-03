@@ -4,7 +4,7 @@ from .session_service import SessionService
 
 
 class PortfolioService:
-    """Сервис портфолио (client.portfolio)."""
+
 
     def __init__(self, sessions: SessionService) -> None:
         self._sessions = sessions

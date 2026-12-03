@@ -12,11 +12,11 @@ logger = logging.getLogger(__name__)
 
 
 class NotAuthorizedError(Exception):
-    """Выбрасывается, когда студент ещё не выполнил вход в боте."""
+    pass
 
 
 class SessionService:
-    """Управляет индивидуальными сессиями TopAcademyClient и методами авторизации."""
+
 
     def __init__(self, cache: RedisCacheService | None = None) -> None:
         self._clients: dict[int, TopAcademyClient] = {}
@@ -262,7 +262,7 @@ class SessionService:
         await self.invalidate_user_cache(user_id)
 
     async def drop_session(self, user_id: int) -> None:
-        """Удаляет локальную и закэшированную сессию без запроса /auth/logout."""
+
         client = self._clients.pop(user_id, None)
         if client is not None:
             try:

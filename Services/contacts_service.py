@@ -4,7 +4,7 @@ from .session_service import SessionService
 
 
 class ContactsService:
-    """Сервис контактов, рассылок и SMS (client.contacts)."""
+
 
     def __init__(self, sessions: SessionService) -> None:
         self._sessions = sessions
