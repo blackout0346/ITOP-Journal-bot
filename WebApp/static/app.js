@@ -5,649 +5,17 @@
     tg.expand();
   }
 
-  const LABELS = {
-    id: "Номер",
-    date: "Дата",
-    date_visit: "Дата занятия",
-    date_lesson: "Дата урока",
-    date_start: "Начало периода",
-    date_end: "Конец периода",
-    start_date: "Дата начала",
-    end_date: "Дата окончания",
-    date_exam: "Дата экзамена",
-    exam_date: "Дата экзамена",
-    pass_date: "Дата сдачи",
-    date_achieve: "Дата получения",
-    achieved_at: "Получено",
-    created_at: "Создано",
-    updated_at: "Обновлено",
-    deleted_at: "Удалено",
-    published_at: "Опубликовано",
-    name: "Название",
-    title: "Заголовок",
-    theme: "Тема",
-    topic: "Тема",
-    lesson_theme: "Тема урока",
-    lesson_topic: "Тема урока",
-    subject: "Предмет",
-    subject_name: "Предмет",
-    name_spec: "Предмет",
-    spec_name: "Специальность",
-    spec: "Предмет",
-    short_name_spec: "Краткое название",
-    id_spec: "Код предмета",
-    id_teach: "Код преподавателя",
-    id_group: "Код группы",
-    id_tgroups: "Код группы",
-    id_stud: "Код студента",
-    id_dom_zad: "Код задания",
-    teacher_name: "Преподаватель",
-    teach_name: "Преподаватель",
-    teach_fio: "Преподаватель",
-    teacher_fio: "Преподаватель",
-    fio_teach: "Преподаватель",
-    room_name: "Кабинет",
-    room: "Кабинет",
-    auditory: "Аудитория",
-    lesson: "Пара",
-    lesson_number: "Номер пары",
-    event: "Событие",
-    event_name: "Событие",
-    place: "Место",
-    location: "Место проведения",
-    format: "Формат",
-    online: "Онлайн",
-    is_online: "Онлайн-занятие",
-    started_at: "Начало",
-    finished_at: "Конец",
-    start_time: "Время начала",
-    end_time: "Время окончания",
-    time: "Время",
-    l_start: "Начало",
-    l_end: "Конец",
-    points: "Баллы",
-    previous_points: "Прошлый период",
-    current_point: "Текущие баллы",
-    current_points: "Текущие баллы",
-    point_types_id: "Тип баллов",
-    type_id: "Тип",
-    new_gaming_point_types__id: "Тип баллов",
-    point_type: "Тип баллов",
-    point_name: "Название баллов",
-    gaming_points: "Игровые баллы",
-    mark: "Оценка",
-    marks: "Оценки",
-    grade: "Оценка",
-    grades: "Оценки",
-    mark_work: "Оценка за работу",
-    mark_homework: "Оценка за ДЗ",
-    mark_control: "Контрольная",
-    mark_exam: "Экзамен",
-    mark_lab: "Лабораторная",
-    mark_test: "Тест",
-    mark_practice: "Практика",
-    class_work: "Работа в классе",
-    home_work: "Домашняя работа",
-    control_work: "Контрольная работа",
-    exam: "Экзамен",
-    final_mark: "Итоговая оценка",
-    avg_mark: "Средний балл",
-    average_mark: "Средний балл",
-    average_grade: "Средний балл",
-    gpa: "Средний балл",
-    auto_mark: "Автооценка",
-    score: "Балл",
-    max_score: "Макс. балл",
-    min_score: "Мин. балл",
-    pass_score: "Проходной балл",
-    was_present: "Присутствие",
-    status_was: "Посещаемость",
-    amount: "Сумма / баллы",
-    sum: "Сумма",
-    price: "Стоимость",
-    rating: "Рейтинг",
-    rank: "Место",
-    status: "Статус",
-    common_status: "Общий статус",
-    comment: "Комментарий",
-    text_comment: "Комментарий",
-    homework_comment: "Комментарий к ДЗ",
-    teacher_comment: "Комментарий преподавателя",
-    comment_teach: "Комментарий преподавателя",
-    description: "Описание",
-    text: "Текст",
-    message: "Сообщение",
-    type: "Тип",
-    value: "Значение",
-    result: "Результат",
-    key: "Ключ",
-    code: "Код",
-    ok: "Успешно",
-    error: "Ошибка",
-    completion_time: "Сдать до",
-    creation_time: "Создано",
-    overdue_time: "Просрочено",
-    spent_time: "Затрачено времени",
-    spent_hours: "Часы",
-    spent_minutes: "Минуты",
-    duration: "Длительность",
-    full_name: "ФИО",
-    ful_name: "ФИО",
-    first_name: "Имя",
-    last_name: "Фамилия",
-    middle_name: "Отчество",
-    username: "Логин",
-    login: "Логин",
-    position: "Позиция",
-    studentPosition: "Позиция студента",
-    student_position: "Позиция студента",
-    totalCount: "Всего участников",
-    total_count: "Всего",
-    weekDiff: "Изменение за неделю",
-    week_diff: "Изменение за неделю",
-    monthDiff: "Изменение за месяц",
-    month_diff: "Изменение за месяц",
-    diff: "Изменение",
-    count: "Количество",
-    counter: "Количество",
-    counter_type: "Раздел",
-    total: "Всего",
-    total_lessons: "Всего занятий",
-    lessons_count: "Количество занятий",
-    all_lessons: "Всего занятий",
-    visited: "Посещено",
-    visit: "Посещение",
-    visits: "Посещения",
-    visited_count: "Посещено занятий",
-    absent: "Пропущено",
-    absents: "Пропуски",
-    absent_count: "Пропущено занятий",
-    missed: "Пропущено",
-    late: "Опоздания",
-    lates: "Опоздания",
-    late_count: "Количество опозданий",
-    excused: "По уважительной причине",
-    unexcused: "Без уважительной причины",
-    present: "Присутствовал",
-    percent: "Процент",
-    percentage: "Процент",
-    attendance_percent: "Посещаемость (%)",
-    visit_percent: "Процент посещений",
-    absent_percent: "Процент пропусков",
-    late_percent: "Процент опозданий",
-    has_rasp: "Есть расписание",
-    has_material: "Есть материалы",
-    email: "Email",
-    phone: "Телефон",
-    phones: "Телефоны",
-    links: "Ссылки",
-    address: "Адрес",
-    city: "Город",
-    city_name: "Город",
-    country: "Страна",
-    url: "Ссылка",
-    link: "Ссылка",
-    plan_url: "Учебный план",
-    download_url: "Ссылка для скачивания",
-    file_url: "Ссылка на файл",
-    file_path: "Файл",
-    filename: "Имя файла",
-    tmp_file: "Временный файл",
-    cover_image: "Обложка",
-    stud_answer: "Ответ",
-    homework_stud: "Ответ студента",
-    tags: "Теги",
-    group_name: "Группа",
-    group: "Группа",
-    groups: "Группы",
-    current_group_id: "Текущая группа",
-    group_status: "Статус группы",
-    is_primary: "Основная",
-    stream_name: "Поток",
-    stream: "Поток",
-    form_name: "Форма обучения",
-    study_form: "Форма обучения",
-    course: "Курс",
-    specialty: "Специальность",
-    speciality: "Специальность",
-    direction: "Направление",
-    age: "Возраст",
-    birthday: "Дата рождения",
-    date_birth: "Дата рождения",
-    birth_date: "Дата рождения",
-    gender: "Пол",
-    sex: "Пол",
-    photo: "Фото",
-    photo_path: "Фото",
-    avatar: "Аватар",
-    image: "Изображение",
-    has_not_approved_data: "Неподтверждённые данные",
-    action: "Действие",
-    achievements_id: "Достижение",
-    achievements_name: "Достижение",
-    achievement_name: "Достижение",
-    translate_key: "Достижение",
-    is_active: "Получено",
-    achieve_points: "Награда",
-    points_count: "Баллы",
-    exam_name: "Экзамен",
-    exam_type: "Тип экзамена",
-    type_exam: "Тип экзамена",
-    is_exam: "Экзамен",
-    is_passed: "Сдано",
-    passed: "Сдано",
-    failed: "Не сдано",
-    quarter: "Четверть",
-    quarter_1: "1 четверть",
-    quarter_2: "2 четверть",
-    quarter_3: "3 четверть",
-    quarter_4: "4 четверть",
-    q1: "1 четверть",
-    q2: "2 четверть",
-    q3: "3 четверть",
-    q4: "4 четверть",
-    year_mark: "Годовая оценка",
-    semester: "Семестр",
-    term: "Период",
-    period: "Период",
-    study_year: "Учебный год",
-    page_counters: "Счётчики страниц",
-    library_count: "Библиотека",
-    homework_count: "Домашние задания",
-    materials: "Материалы",
-    books: "Книги",
-    tests: "Тесты",
-    quizzes: "Квизы",
-    articles: "Статьи",
-    videos: "Видео",
-    presentations: "Презентации",
-    language: "Язык",
-    lang: "Язык",
-    locale: "Язык",
-    timezone: "Часовой пояс",
-    notifications: "Уведомления",
-    mailing: "Рассылка",
-    email_confirm: "Email подтверждён",
-    is_email_confirm: "Email подтверждён",
-    phone_confirm: "Телефон подтверждён",
-    is_phone_confirm: "Телефон подтверждён",
-    is_verified: "Подтверждено",
-    verified: "Подтверждено",
-    confirmed: "Подтверждено",
-    approved: "Одобрено",
-    unread: "Непрочитано",
-    is_read: "Прочитано",
-    is_viewed: "Просмотрено",
-    is_overdue: "Просрочено",
-    is_done: "Выполнено",
-    done: "Выполнено",
-    completed: "Завершено",
-  };
-
-  const TOKEN_RU = {
-    id: "номер",
-    date: "дата",
-    time: "время",
-    start: "начало",
-    started: "начато",
-    end: "конец",
-    finished: "завершено",
-    count: "количество",
-    counter: "счётчик",
-    counters: "счётчики",
-    total: "всего",
-    avg: "средний",
-    average: "средний",
-    min: "мин.",
-    max: "макс.",
-    mark: "оценка",
-    marks: "оценки",
-    grade: "оценка",
-    grades: "оценки",
-    point: "балл",
-    points: "баллы",
-    status: "статус",
-    type: "тип",
-    types: "типы",
-    name: "название",
-    title: "заголовок",
-    theme: "тема",
-    topic: "тема",
-    subject: "предмет",
-    spec: "предмет",
-    specs: "предметы",
-    lesson: "урок",
-    lessons: "уроки",
-    teacher: "преподаватель",
-    teach: "преподаватель",
-    student: "студент",
-    stud: "студент",
-    group: "группа",
-    groups: "группы",
-    stream: "поток",
-    exam: "экзамен",
-    exams: "экзамены",
-    visit: "посещение",
-    visits: "посещения",
-    visited: "посещено",
-    attendance: "посещаемость",
-    absent: "пропущено",
-    late: "опоздания",
-    percent: "процент",
-    active: "активно",
-    primary: "основная",
-    online: "онлайн",
-    unread: "непрочитано",
-    read: "прочитано",
-    viewed: "просмотрено",
-    created: "создано",
-    updated: "обновлено",
-    deleted: "удалено",
-    overdue: "просрочено",
-    completion: "выполнение",
-    creation: "создание",
-    comment: "комментарий",
-    text: "текст",
-    description: "описание",
-    file: "файл",
-    url: "ссылка",
-    link: "ссылка",
-    photo: "фото",
-    avatar: "аватар",
-    image: "изображение",
-    age: "возраст",
-    birthday: "дата рождения",
-    city: "город",
-    country: "страна",
-    address: "адрес",
-    phone: "телефон",
-    email: "email",
-    language: "язык",
-    lang: "язык",
-    notifications: "уведомления",
-    week: "неделя",
-    month: "месяц",
-    year: "год",
-    day: "день",
-    quarter: "четверть",
-    semester: "семестр",
-    library: "библиотека",
-    homework: "ДЗ",
-    control: "контрольная",
-    practice: "практика",
-    quiz: "квиз",
-    test: "тест",
-    plan: "план",
-    material: "материал",
-    materials: "материалы",
-    rating: "рейтинг",
-    position: "позиция",
-    diff: "изменение",
-    rank: "место",
-    score: "балл",
-    has: "есть",
-    num: "номер",
-    number: "номер",
-    code: "код",
-    value: "значение",
-    result: "результат",
-    ok: "успешно",
-    error: "ошибка",
-    warning: "предупреждение",
-    info: "информация",
-    form: "форма",
-    course: "курс",
-    room: "кабинет",
-    amount: "сумма",
-    sum: "сумма",
-    price: "стоимость",
-    balance: "баланс",
-    debt: "задолженность",
-    paid: "оплачено",
-    achievement: "достижение",
-    achievements: "достижения",
-    action: "действие",
-    current: "текущий",
-    previous: "предыдущий",
-    next: "следующий",
-    last: "последний",
-    first: "первый",
-    new: "новый",
-    old: "старый",
-    full: "полное",
-    short: "краткое",
-    user: "пользователь",
-    profile: "профиль",
-    settings: "настройки",
-    page: "страница",
-    work: "работа",
-    answer: "ответ",
-    spent: "затрачено",
-    hours: "часы",
-    minutes: "минуты",
-    seconds: "секунды",
-    duration: "длительность",
-    passed: "сдано",
-    failed: "не сдано",
-    approved: "одобрено",
-    confirmed: "подтверждено",
-    verified: "подтверждено",
-    done: "выполнено",
-    completed: "завершено",
-  };
-
-  const ACHIEVEMENT_RU = {
-    achievement_first_homework: "Первое домашнее задание",
-    achievement_homework_5: "5 домашних заданий",
-    achievement_homework_10: "10 домашних заданий",
-    achievement_homework_25: "25 домашних заданий",
-    achievement_homework_50: "50 домашних заданий",
-    achievement_homework_100: "100 домашних заданий",
-    achievement_first_visit: "Первое занятие",
-    achievement_perfect_attendance: "100% посещаемость",
-    achievement_best_mark: "Отличная оценка",
-    achievement_top_group: "Лидер группы",
-    achievement_top_stream: "Лидер потока",
-    achievement_profile_filled: "Заполненный профиль",
-    achievement_first_review: "Первый отзыв",
-    achievement_first_login: "Первый вход",
-    achievement_first_exam: "Первый экзамен",
-  };
-
-  const HOMEWORK_STATUS_RU = {
-    0: "Просрочено",
-    1: "Проверено",
-    2: "На проверке",
-    3: "Текущее",
-    5: "Удалено",
-  };
-
-  const HOMEWORK_COUNTER_RU = {
-    0: "Просроченные",
-    1: "Проверенные",
-    2: "На проверке",
-    3: "Текущие",
-    5: "Удалённые",
-  };
-
-  const PRESENCE_RU = {
-    0: "Отсутствовал",
-    1: "Присутствовал",
-    2: "Опоздал",
-    true: "Присутствовал",
-    false: "Отсутствовал",
-    present: "Присутствовал",
-    absent: "Отсутствовал",
-    late: "Опоздал",
-  };
-
-  const BOOL_LIKE_KEYS = new Set([
-    "is_active",
-    "has_rasp",
-    "auto_mark",
-    "has_material",
-    "has_not_approved_data",
-    "is_primary",
-    "online",
-    "is_online",
-    "email_confirm",
-    "is_email_confirm",
-    "phone_confirm",
-    "is_phone_confirm",
-    "is_verified",
-    "verified",
-    "confirmed",
-    "approved",
-    "is_read",
-    "is_viewed",
-    "is_passed",
-    "is_overdue",
-    "is_done",
-    "is_exam",
-    "notifications",
-    "ok",
-  ]);
-
-  const VALUE_RU = {
-    yes: "Да",
-    no: "Нет",
-    true: "Да",
-    false: "Нет",
-    ok: "Успешно",
-    none: "Нет",
-    null: "—",
-    "n/a": "—",
-    unknown: "Неизвестно",
-    default: "По умолчанию",
-    dark: "Тёмная",
-    light: "Светлая",
-    system: "Системная",
-    auto: "Авто",
-    ru: "Русский",
-    "ru-ru": "Русский",
-    russian: "Русский",
-    en: "Английский",
-    "en-us": "Английский",
-    "en-gb": "Английский",
-    english: "Английский",
-    uk: "Украинский",
-    "uk-ua": "Украинский",
-    ukrainian: "Украинский",
-    kz: "Казахский",
-    kk: "Казахский",
-    kazakh: "Казахский",
-    uz: "Узбекский",
-    uzbek: "Узбекский",
-    az: "Азербайджанский",
-    hy: "Армянский",
-    ka: "Грузинский",
-    ro: "Румынский",
-    de: "Немецкий",
-    fr: "Французский",
-    es: "Испанский",
-    pt: "Португальский",
-    active: "Активно",
-    inactive: "Неактивно",
-    pending: "На проверке",
-    in_progress: "В процессе",
-    "in progress": "В процессе",
-    completed: "Завершено",
-    complete: "Завершено",
-    done: "Выполнено",
-    finished: "Завершено",
-    checked: "Проверено",
-    approved: "Одобрено",
-    rejected: "Отклонено",
-    declined: "Отклонено",
-    confirmed: "Подтверждено",
-    verified: "Подтверждено",
-    unverified: "Не подтверждено",
-    overdue: "Просрочено",
-    expired: "Истекло",
-    deleted: "Удалено",
-    removed: "Удалено",
-    archived: "В архиве",
-    draft: "Черновик",
-    new: "Новое",
-    open: "Открыто",
-    closed: "Закрыто",
-    passed: "Сдано",
-    failed: "Не сдано",
-    success: "Успешно",
-    error: "Ошибка",
-    warning: "Предупреждение",
-    info: "Информация",
-    paid: "Оплачено",
-    unpaid: "Не оплачено",
-    cancelled: "Отменено",
-    canceled: "Отменено",
-    enabled: "Включено",
-    disabled: "Выключено",
-    locked: "Заблокировано",
-    unlocked: "Получено",
-    homework: "Домашнее задание",
-    home_work: "Домашняя работа",
-    classwork: "Работа в классе",
-    class_work: "Работа в классе",
-    control: "Контрольная",
-    control_work: "Контрольная работа",
-    exam: "Экзамен",
-    test: "Тест",
-    quiz: "Квиз",
-    lecture: "Лекция",
-    practice: "Практика",
-    lab: "Лабораторная",
-    laboratory: "Лабораторная работа",
-    project: "Проект",
-    lesson: "Занятие",
-    visit: "Посещение",
-    visits: "Посещения",
-    attendance: "Посещаемость",
-    present: "Присутствовал",
-    absent: "Отсутствовал",
-    late: "Опоздал",
-    excused: "По уважительной причине",
-    unexcused: "Без уважительной причины",
-    mark: "Оценка",
-    grade: "Оценка",
-    points: "Баллы",
-    achievement: "Достижение",
-    achievements: "Достижения",
-    review: "Отзыв",
-    feedback: "Обратная связь",
-    login: "Вход",
-    logout: "Выход",
-    signal: "Обращение",
-    library: "Библиотека",
-    material: "Материал",
-    materials: "Материалы",
-    book: "Книга",
-    article: "Статья",
-    video: "Видео",
-    presentation: "Презентация",
-    online: "Онлайн",
-    offline: "Офлайн",
-    primary: "Основная",
-    secondary: "Дополнительная",
-    student: "Студент",
-    teacher: "Преподаватель",
-    admin: "Администратор",
-    parent: "Родитель",
-    male: "Мужской",
-    female: "Женский",
-    up: "Работает",
-    down: "Недоступен",
-  };
-
-  const DEFAULT_HW_TAGS = [
-    "Всё круто!",
-    "Всё понятно!",
-    "Скучно!(",
-    "Задание слишком сложное",
-    "Мне нравится",
-    "Не понятно, но нужно было сделать",
-    "Задание слишком простое",
-  ];
+  const {
+    LABELS = {},
+    HW_TAG_RU = {},
+    ACHIEVEMENT_RU = {},
+    HOMEWORK_STATUS_RU = {},
+    HOMEWORK_COUNTER_RU = {},
+    PRESENCE_RU = {},
+    BOOL_LIKE_KEYS = new Set(),
+    VALUE_RU = {},
+    DEFAULT_HW_TAGS = [],
+  } = window.ITTOP_DICTIONARIES || {};
 
   const state = {
     authorized: false,
@@ -706,32 +74,11 @@
       .toLowerCase();
   }
 
-  function translateTokenList(raw) {
-    const parts = toSnakeCase(raw)
-      .split(/[_\s-]+/)
-      .filter(Boolean);
-    if (!parts.length) return "";
-    let translatedCount = 0;
-    const mapped = parts.map((part) => {
-      if (part === "is" && parts.length > 1) return "";
-      if (TOKEN_RU[part]) {
-        translatedCount += 1;
-        return TOKEN_RU[part];
-      }
-      return part;
-    }).filter(Boolean);
-    if (!translatedCount) return "";
-    const joined = mapped.join(" ");
-    return joined.charAt(0).toUpperCase() + joined.slice(1);
-  }
-
   function labelFor(key) {
     const raw = String(key ?? "");
     if (LABELS[raw]) return LABELS[raw];
     const snake = toSnakeCase(raw);
     if (LABELS[snake]) return LABELS[snake];
-    const translated = translateTokenList(raw);
-    if (translated) return translated;
     return raw.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
   }
 
@@ -758,31 +105,48 @@
     return many;
   }
 
+  function hasCyrillic(text) {
+    return /[а-яё]/i.test(String(text || ""));
+  }
+
   function lookupApiTranslation(key, translations) {
     if (!key || !translations) return null;
     if (Array.isArray(translations)) {
       for (const item of translations) {
         if (!item || typeof item !== "object") continue;
         const itemKey = item.key || item.code || item.translate_key || item.name;
-        const itemVal = item.value ?? item.ru ?? item.translate ?? item.translation ?? item.title;
-        if (itemKey === key && typeof itemVal === "string" && itemVal.trim()) {
-          return stripTags(itemVal);
+        const itemVal = item.ru ?? item.value ?? item.translate ?? item.translation ?? item.title;
+        if (itemKey === key && typeof itemVal === "string") {
+          const clean = stripTags(itemVal);
+          if (clean && hasCyrillic(clean)) return clean;
         }
       }
       return null;
     }
     if (typeof translations === "object") {
-      if (typeof translations[key] === "string" && translations[key].trim()) {
-        return stripTags(translations[key]);
-      }
       for (const bucket of ["ru", "translations", "data"]) {
         const sub = translations[bucket];
-        if (sub && typeof sub === "object" && typeof sub[key] === "string" && sub[key].trim()) {
-          return stripTags(sub[key]);
+        if (sub && typeof sub === "object" && typeof sub[key] === "string") {
+          const clean = stripTags(sub[key]);
+          if (clean && hasCyrillic(clean)) return clean;
         }
+      }
+      if (typeof translations[key] === "string") {
+        const clean = stripTags(translations[key]);
+        if (clean && hasCyrillic(clean)) return clean;
       }
     }
     return null;
+  }
+
+  function lookupHwTagRu(raw) {
+    const text = stripTags(raw);
+    if (!text) return "";
+    const norm = toSnakeCase(text).replace(/[\s-]+/g, "_");
+    if (HW_TAG_RU[norm]) return HW_TAG_RU[norm];
+    const withoutTag = norm.replace(/_tag$/, "");
+    if (HW_TAG_RU[withoutTag]) return HW_TAG_RU[withoutTag];
+    return "";
   }
 
   function formatScalar(val, key = "", options = {}) {
@@ -818,19 +182,16 @@
       return findTranslation(rawText, state.translations);
     }
 
-    const fromApiTrans = lookupApiTranslation(rawText, state.translations);
-    if (fromApiTrans) return fromApiTrans;
+    const hwTagRu = lookupHwTagRu(rawText);
+    if (hwTagRu) return hwTagRu;
 
     const lower = rawText.toLowerCase();
     if (ACHIEVEMENT_RU[rawText]) return ACHIEVEMENT_RU[rawText];
     if (ACHIEVEMENT_RU[lower]) return ACHIEVEMENT_RU[lower];
     if (VALUE_RU[lower]) return VALUE_RU[lower];
 
-    if (/^[a-z][a-z0-9_]*_[a-z0-9_]+$/i.test(rawText)) {
-      const cleaned = rawText.replace(/^achievement_|^point_type_/i, "");
-      const tokenText = translateTokenList(cleaned);
-      if (tokenText) return tokenText;
-    }
+    const fromApiTrans = lookupApiTranslation(rawText, state.translations);
+    if (fromApiTrans) return fromApiTrans;
 
     return rawText.length > 220 ? rawText.slice(0, 217) + "…" : rawText;
   }
@@ -1369,7 +730,7 @@
             .map((t) => {
               const raw = typeof t === "string" ? t : t.name || t.title || t.translate_key || "";
               if (!raw) return null;
-              return { value: raw, label: findTranslation(raw, state.translations) };
+              return { value: raw, label: lookupHwTagRu(raw) || findTranslation(raw, state.translations) };
             })
             .filter(Boolean)
         : [];
@@ -1641,16 +1002,16 @@
     if (!key) return "Достижение";
     const text = stripTags(key);
     if (!text) return "Достижение";
-    const fromApi = lookupApiTranslation(text, translations);
-    if (fromApi) return fromApi;
+    const hwTagRu = lookupHwTagRu(text);
+    if (hwTagRu) return hwTagRu;
     const lower = text.toLowerCase();
     if (ACHIEVEMENT_RU[text]) return ACHIEVEMENT_RU[text];
     if (ACHIEVEMENT_RU[lower]) return ACHIEVEMENT_RU[lower];
     if (VALUE_RU[lower]) return VALUE_RU[lower];
+    const fromApi = lookupApiTranslation(text, translations);
+    if (fromApi) return fromApi;
     if (/^[a-z][a-z0-9_]*_[a-z0-9_]+$/i.test(text)) {
       const cleaned = text.replace(/^achievement_|^point_type_/i, "");
-      const translated = translateTokenList(cleaned);
-      if (translated) return translated;
       return cleaned.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
     }
     return text;
