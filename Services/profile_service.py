@@ -11,7 +11,7 @@ T = TypeVar("T")
 
 
 class ProfileService:
-    """Сервис пользователя, профиля и дополнительных настроек (user, profile, settings_extra)."""
+
 
     def __init__(
         self,
@@ -63,7 +63,7 @@ class ProfileService:
             use_cache=use_cache,
         )
 
-    # --- client.profile ---
+
 
     async def get_student_achievements(self, user_id: int, *, use_cache: bool = True) -> Any:
         return await self._cached(

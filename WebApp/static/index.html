@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>IT TOP Журнал</title>
+  <title>ITTOP Журнал</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="/static/styles.css?v=5" />
 </head>
@@ -20,7 +20,7 @@
       </div>
     </header>
 
-    <!-- Экран входа -->
+
     <section id="login-view" class="screen hidden">
       <div class="card">
         <h2>Вход в аккаунт</h2>
@@ -38,11 +38,18 @@
           <button id="login-submit" class="btn primary" type="submit">Войти</button>
         </form>
       </div>
+      <div>
+         <label class="topbar-title topbar-sub" for="city">Учебное заведение</label>
+          <select class="topbar-sub" id="city" name="city">
+            <option value="ITTOPJournal">IT TOP Journal</option>
+
+
+          </select>
+      </div>
     </section>
 
-    <!-- Основной экран с вкладками -->
     <main id="main-view" class="screen hidden">
-      <!-- Вкладка: Расписание -->
+
       <section id="tab-schedule" class="tab-panel active">
         <div class="seg-bar">
           <button class="seg-btn active" data-sch="day">Сегодня</button>
@@ -64,7 +71,7 @@
         </div>
       </section>
 
-      <!-- Вкладка: Домашки -->
+
       <section id="tab-homework" class="tab-panel">
         <div class="seg-bar">
           <button class="seg-btn active" data-hw="3">Текущее</button>
@@ -77,7 +84,7 @@
         </div>
       </section>
 
-      <!-- Вкладка: Учёба -->
+
       <section id="tab-academic" class="tab-panel">
         <div class="seg-bar wrap">
           <button class="seg-btn active" data-ac="leaders">Рейтинг</button>
@@ -91,13 +98,13 @@
         </div>
       </section>
 
-      <!-- Вкладка: Профиль -->
+
       <section id="tab-profile" class="tab-panel">
         <div id="profile-content" class="content-list"></div>
       </section>
     </main>
 
-    <!-- Модальное окно деталей / сдачи ДЗ -->
+
     <div id="modal" class="modal hidden">
       <div class="modal-card">
         <div class="modal-head">

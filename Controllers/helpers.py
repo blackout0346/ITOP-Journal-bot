@@ -86,25 +86,25 @@ _FIELD_LABELS: dict[str, str] = {
 
 
 def esc(value: Any) -> str:
-    """Экранирует текст для безопасной вставки в Telegram HTML."""
+
     return html.escape(str(value or ""), quote=False)
 
 
 def clean_plain_text(value: Any) -> str:
-    """Убирает HTML-теги из строк API и нормализует пробелы."""
+
     raw = html.unescape(str(value or ""))
     no_tags = _HTML_TAG_RE.sub(" ", raw)
     return " ".join(no_tags.split())
 
 
 def format_date_ru(target_date: date) -> str:
-    """Возвращает дату с днём недели на русском (напр. 'Понедельник, 30.11.2026')."""
+
     weekday = _WEEKDAYS_RU[target_date.weekday()]
     return f"{weekday}, {target_date.strftime('%d.%m.%Y')}"
 
 
 def format_diff(diff: int) -> str:
-    """Форматирует изменение позиции в рейтинге."""
+
     if diff > 0:
         return f" ▲ +{diff}"
     if diff < 0:
@@ -113,7 +113,7 @@ def format_diff(diff: int) -> str:
 
 
 def to_serializable(data: Any) -> Any:
-    """Преобразует Pydantic-модели и вложенные структуры к базовым типам Python."""
+
     if isinstance(data, BaseModel):
         return data.model_dump()
     if isinstance(data, list):
@@ -173,7 +173,7 @@ def _format_dict_lines(item: dict[str, Any], indent: str = "") -> list[str]:
 
 
 def format_data_response(title: str, data: Any, max_len: int = 3800) -> str:
-    """Форматирует любой ответ API в читаемый человеко-понятный текст (без JSON)."""
+
     header = f"📄 <b>{esc(title)}</b>\n━━━━━━━━━━━━━━━━━━"
     normalized = to_serializable(data)
     if normalized in (None, [], {}):
@@ -219,7 +219,7 @@ async def run_api_action(
     action: Callable[[], Awaitable[T]],
     formatter: Callable[[T], str],
 ) -> str:
-    """Единая обработка ошибок авторизации и API для контроллеров."""
+
     try:
         result = await action()
     except NotAuthorizedError as exc:

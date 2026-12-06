@@ -4,7 +4,7 @@ from telebot.types import CallbackQuery, Message
 
 
 class ScreenManager:
-    """Управляет текущим экраном меню в чате и очищает предыдущие сообщения при переходах."""
+
 
     def __init__(self) -> None:
         self._last_bot_messages: dict[int, int] = {}

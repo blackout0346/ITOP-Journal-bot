@@ -51,7 +51,7 @@ async def _safe_optional(coro: Awaitable[Any]) -> Any:
 
 
 class MiniAppServer:
-    """HTTP-сервер Telegram Mini App (на базе aiohttp.web)."""
+
 
     def __init__(
         self,
@@ -123,7 +123,7 @@ class MiniAppServer:
             raise ValueError("Тело запроса должно быть JSON-объектом")
         return payload
 
-    # --- Handlers ---
+
 
     async def index(self, _request: web.Request) -> web.FileResponse:
         return web.FileResponse(_STATIC_DIR / "index.html")

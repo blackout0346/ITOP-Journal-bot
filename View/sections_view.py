@@ -170,7 +170,7 @@ def register_sections_view(
     ui: ScreenManager,
 ) -> None:
     action_handlers: dict[str, Callable[[int], Awaitable[str]]] = {
-        # academic
+
         "future_exams": academic.get_future_exams_text,
         "student_exams": academic.get_student_exams_text,
         "academic_perf": academic.get_academic_performance_text,
@@ -182,60 +182,60 @@ def register_sections_view(
         "avg_grade": academic.get_average_grade_text,
         "plan_url": academic.get_plan_url_text,
         "quarterly_grades": academic.get_quarterly_grades_text,
-        # rating & count
+
         "group_leaders": academic.get_group_leaders_text,
         "stream_leaders": academic.get_stream_leaders_text,
         "page_counters": academic.get_page_counters_text,
         "lib_count": academic.get_library_count_text,
         "hw_count": academic.get_homework_count_text,
-        # schedule
+
         "sch_month": schedule.get_month_schedule_text,
         "sch_events": schedule.get_month_events_text,
-        # homework
+
         "hw_counters": homework.get_counters_text,
         "hw_group_history": homework.get_group_history_text,
         "hw_tags": homework.get_evaluation_tags_text,
-        # library
+
         "lib_list": sections.library_list,
         "lib_all": sections.library_list_all,
         "lib_interview": sections.library_opened_interview,
         "lib_debt": sections.library_academic_debt,
         "lib_retries": sections.library_quiz_retries,
-        # payment
+
         "pay_schedule": sections.payment_schedule,
         "pay_index": sections.payment_index,
         "pay_history": sections.payment_history,
         "pay_epay": sections.payment_epay_check,
         "pay_cancel": sections.payment_cancellation,
         "pay_reqs": sections.payment_requisites,
-        # portfolio
+
         "port_list": sections.portfolio_list,
         "port_teachers": sections.portfolio_teachers,
         "port_specs": sections.portfolio_specs,
         "port_history": sections.portfolio_history,
-        # news
+
         "news_latest": sections.news_latest,
         "news_unread": sections.news_unread,
         "stories": sections.stories_list,
         "login_stories": sections.stories_login,
-        # feedback
+
         "rev_list": sections.reviews_list,
         "rev_instr": sections.reviews_instruction,
         "fb_lessons": sections.feedback_lessons,
         "fb_social": sections.feedback_social,
-        # signal
+
         "sig_list": sections.signals_list,
         "sig_unread": sections.signals_unread,
         "sig_ref": sections.signals_ref_data,
         "sig_status": sections.signals_ref_status,
         "sig_problems": sections.signals_problems,
         "sig_comments": sections.signals_comments,
-        # contacts
+
         "cnt_info": sections.contacts_info,
         "cnt_mailing": sections.contacts_mailing_check,
         "cnt_unsub": sections.contacts_unsub_check,
         "cnt_emails": sections.contacts_emails,
-        # profile & public
+
         "prof_ach": profile.get_achievements_text,
         "prof_set": profile.get_settings_text,
         "spec_hist": profile.get_history_specs_text,

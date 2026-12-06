@@ -4,12 +4,12 @@ from .session_service import SessionService
 
 
 class NewsService:
-    """Сервис новостей и историй (client.news, client.story)."""
+
 
     def __init__(self, sessions: SessionService) -> None:
         self._sessions = sessions
 
-    # --- client.news ---
+
 
     async def get_latest(self, user_id: int) -> Any:
         client = self._sessions.get_client(user_id)
