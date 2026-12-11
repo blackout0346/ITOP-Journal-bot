@@ -308,6 +308,20 @@ class MiniAppServer:
     async def get_homeworks(self, request: web.Request) -> web.Response:
         async def _op(user_id: int) -> dict[str, Any]:
             status = int(request.query.get("status", "3"))
+            raw_page = request.query.get("page")
+            if raw_page is not None:
+                page = max(1, int(raw_page))
+                items, has_next = await self._homeworks.list_homeworks_page(
+                    user_id,
+                    page=page,
+                    status=status,
+                )
+                return {
+                    "items": items,
+                    "status": status,
+                    "page": page,
+                    "has_next": has_next,
+                }
             items = await self._homeworks.list_homeworks(user_id, status=status)
             return {"items": items, "status": status}
 

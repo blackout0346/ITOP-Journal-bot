@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 
 from top_academy_api.models.homework import (
@@ -102,6 +103,51 @@ class HomeworkService:
                 break
 
         return HomeworkList(root=items)
+
+    async def list_homeworks_page(
+        self,
+        user_id: int,
+        page: int = 1,
+        status: int = 0,
+        type_: int = 0,
+        group_id: int | None = None,
+    ) -> tuple[HomeworkList, bool]:
+        """Возвращает одну страницу ДЗ и флаг наличия следующей страницы."""
+        client = self._sessions.get_client(user_id)
+        if group_id is None:
+            user_info = await client.user.get_info()
+            group_id = user_info.current_group_id
+            if not group_id and user_info.groups:
+                group_id = user_info.groups[0].id
+
+        target_page = max(1, int(page))
+
+        async def _fetch_page(page_num: int) -> list[HomeworkItem]:
+            params = {
+                "page": page_num,
+                "status": status,
+                "type": type_,
+                "group_id": group_id,
+            }
+            data = await client._request("GET", "/homework/operations/list", params=params)
+            if not isinstance(data, list) or not data:
+                return []
+            seen: set[int] = set()
+            result: list[HomeworkItem] = []
+            for raw_item in data:
+                hw = _normalize_homework_item(raw_item)
+                if hw.id not in seen:
+                    seen.add(hw.id)
+                    result.append(hw)
+            return result
+
+        current_items, next_items = await asyncio.gather(
+            _fetch_page(target_page),
+            _fetch_page(target_page + 1),
+        )
+        current_ids = {item.id for item in current_items}
+        has_next = bool(current_items) and any(item.id not in current_ids for item in next_items)
+        return HomeworkList(root=current_items), has_next
 
     async def create_homework(
         self,

@@ -81,6 +81,33 @@ class HomeworkPaginationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([item.id for item in result], [1, 2])
         self.assertEqual(client.requested_pages, [1, 2])
 
+    async def test_list_homeworks_page_returns_single_page_and_has_next(self) -> None:
+        pages = {
+            1: [_hw_payload(1), _hw_payload(2)],
+            2: [_hw_payload(3), _hw_payload(4)],
+            3: [],
+        }
+        client = _FakeClient(pages)
+        service = HomeworkService(_FakeSessionService(client))  # type: ignore[arg-type]
+
+        page1, has_next1 = await service.list_homeworks_page(user_id=1, page=1, status=1)
+        self.assertEqual([item.id for item in page1], [1, 2])
+        self.assertTrue(has_next1)
+
+        page2, has_next2 = await service.list_homeworks_page(user_id=1, page=2, status=1)
+        self.assertEqual([item.id for item in page2], [3, 4])
+        self.assertFalse(has_next2)
+
+    async def test_list_homeworks_page_detects_repeated_next_page(self) -> None:
+        repeated = [_hw_payload(10), _hw_payload(11)]
+        pages = {1: repeated, 2: repeated}
+        client = _FakeClient(pages)
+        service = HomeworkService(_FakeSessionService(client))  # type: ignore[arg-type]
+
+        page1, has_next = await service.list_homeworks_page(user_id=1, page=1, status=1)
+        self.assertEqual([item.id for item in page1], [10, 11])
+        self.assertFalse(has_next)
+
 
 if __name__ == "__main__":
     unittest.main()
