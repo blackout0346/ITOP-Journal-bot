@@ -50,6 +50,26 @@ class Config:
     cache_ttl_profile: int = 600
     cache_ttl_get: int = 180
     cache_ttl_session: int = 2592000
+    postgres_dsn: str = "postgresql+asyncpg://tgbot:tgbot_password@localhost:5432/tgbot_ittop"
+    postgres_enabled: bool = True
+    credentials_secret_key: str = ""
+
+
+def _build_postgres_dsn() -> str:
+    explicit = os.getenv("DATABASE_URL", "").strip() or os.getenv("POSTGRES_DSN", "").strip()
+    if explicit:
+        if explicit.startswith("postgres://"):
+            return "postgresql+asyncpg://" + explicit[len("postgres://") :]
+        if explicit.startswith("postgresql://"):
+            return "postgresql+asyncpg://" + explicit[len("postgresql://") :]
+        return explicit
+
+    user = os.getenv("POSTGRES_USER", "tgbot").strip() or "tgbot"
+    password = os.getenv("POSTGRES_PASSWORD", "tgbot_password").strip() or "tgbot_password"
+    host = os.getenv("POSTGRES_HOST", "localhost").strip() or "localhost"
+    port = os.getenv("POSTGRES_PORT", "5432").strip() or "5432"
+    db_name = os.getenv("POSTGRES_DB", "tgbot_ittop").strip() or "tgbot_ittop"
+    return f"postgresql+asyncpg://{user}:{password}@{host}:{port}/{db_name}"
 
 
 def load_config() -> Config:
@@ -79,6 +99,12 @@ def load_config() -> Config:
     redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0").strip()
     redis_enabled = _parse_bool(os.getenv("REDIS_ENABLED", ""), True) and bool(redis_url)
 
+    postgres_dsn = _build_postgres_dsn()
+    postgres_enabled = _parse_bool(os.getenv("POSTGRES_ENABLED", ""), True) and bool(postgres_dsn)
+    credentials_secret_key = (
+        os.getenv("CREDENTIALS_SECRET_KEY", "").strip().strip('"').strip("'")
+    )
+
     return Config(
         bot_token=token,
         schedule_check_interval=interval,
@@ -93,4 +119,7 @@ def load_config() -> Config:
         cache_ttl_profile=_parse_non_negative_int(os.getenv("CACHE_TTL_PROFILE", "600"), 600),
         cache_ttl_get=_parse_non_negative_int(os.getenv("CACHE_TTL_GET", "180"), 180),
         cache_ttl_session=_parse_non_negative_int(os.getenv("CACHE_TTL_SESSION", "2592000"), 2592000),
+        postgres_dsn=postgres_dsn,
+        postgres_enabled=postgres_enabled,
+        credentials_secret_key=credentials_secret_key,
     )
