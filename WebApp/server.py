@@ -174,7 +174,7 @@ class MiniAppServer:
             return _json_err(f"Ошибка входа: {exc}", status=400)
 
         await self._monitor.enable_async(user_id, user_id)
-        await _safe_optional(self._monitor.check_user_changes(user_id))
+        asyncio.create_task(_safe_optional(self._monitor.check_user_changes(user_id)))
 
         return _json_ok(
             {

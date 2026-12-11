@@ -1,3 +1,4 @@
+import asyncio
 import importlib.util
 import os
 import time
@@ -242,8 +243,9 @@ class PostgresCredentialsSessionTests(unittest.IsolatedAsyncioTestCase):
 
     @unittest.skipUnless(
         importlib.util.find_spec("sqlalchemy") is not None
+        and importlib.util.find_spec("greenlet") is not None
         and importlib.util.find_spec("cryptography") is not None,
-        "sqlalchemy/cryptography not installed in current venv",
+        "sqlalchemy[asyncio]/greenlet/cryptography not installed in current venv",
     )
     def test_store_crypto_and_dsn_helpers(self) -> None:
         from store import build_fernet, normalize_postgres_dsn
@@ -258,6 +260,42 @@ class PostgresCredentialsSessionTests(unittest.IsolatedAsyncioTestCase):
         assert fernet is not None
         token = fernet.encrypt(b"hello")
         self.assertEqual(fernet.decrypt(token), b"hello")
+
+    async def test_redis_circuit_breaker_avoids_repeated_timeouts(self) -> None:
+        failing_redis = FakeRedisClient(fail=True)
+        cache = RedisCacheService(client=failing_redis)
+        # First call hits Redis, fails, and trips 30s cooldown
+        self.assertIsNone(await cache.get_raw("k1"))
+        calls_after_first = failing_redis.get_calls
+        # Subsequent calls within cooldown skip Redis immediately without hitting client
+        self.assertIsNone(await cache.get_raw("k2"))
+        self.assertIsNone(await cache.get_raw("k3"))
+        self.assertEqual(failing_redis.get_calls, calls_after_first)
+
+    async def test_singleflight_deduplicates_concurrent_get_requests(self) -> None:
+        call_count = 0
+
+        class SlowClient(FakeAutoReloginClient):
+            async def _request(self, method: str, endpoint: str, **kwargs):
+                nonlocal call_count
+                call_count += 1
+                await asyncio.sleep(0.05)
+                return {"ok": True, "calls": call_count}
+
+        client = SlowClient()
+        await client.start()
+        self.sessions._wrap_client(
+            client,  # type: ignore[arg-type]
+            user_scope=self.user_id,
+            invalidate_user_id=self.user_id,
+        )
+
+        res1, res2 = await asyncio.gather(
+            client._request("GET", "/dashboard/progress/activity"),
+            client._request("GET", "/dashboard/progress/activity"),
+        )
+        self.assertEqual(call_count, 1)
+        self.assertEqual(res1, res2)
 
 
 if __name__ == "__main__":

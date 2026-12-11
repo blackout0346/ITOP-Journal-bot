@@ -1,3 +1,5 @@
+import asyncio
+
 from top_academy_api.exceptions import TopAcademyAuthError, TopAcademyError
 
 from Services.profile_service import ProfileService
@@ -5,6 +7,13 @@ from Services.schedule_monitor_service import ScheduleMonitorService
 from Services.session_service import SessionService
 
 from .helpers import esc
+
+
+async def _run_baseline_check(monitor: ScheduleMonitorService, user_id: int) -> None:
+    try:
+        await monitor.check_user_changes(user_id)
+    except Exception:
+        pass
 
 
 class AuthController:
@@ -39,10 +48,7 @@ class AuthController:
         notify_note = ""
         if self._monitor is not None and chat_id is not None:
             await self._monitor.enable_async(user_id, chat_id)
-            try:
-                await self._monitor.check_user_changes(user_id)
-            except Exception:
-                pass
+            asyncio.create_task(_run_baseline_check(self._monitor, user_id))
             notify_note = "\n🔔 Уведомления об изменении расписания включены (/notify)."
 
         return True, (

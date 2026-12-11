@@ -30,6 +30,13 @@ class NotAuthorizedError(Exception):
     pass
 
 
+class _InflightCall:
+    def __init__(self) -> None:
+        self.event = asyncio.Event()
+        self.result: Any = None
+        self.error: BaseException | None = None
+
+
 class SessionService:
 
 
@@ -42,6 +49,7 @@ class SessionService:
         self._cache = cache
         self._credentials_store = credentials_store
         self._reauth_locks: dict[int, asyncio.Lock] = {}
+        self._inflight_gets: dict[str, _InflightCall] = {}
 
     def _get_reauth_lock(self, user_id: int) -> asyncio.Lock:
         lock = self._reauth_locks.get(user_id)
@@ -166,56 +174,79 @@ class SessionService:
                 if cached is not cache.CACHE_MISS:
                     return cached
 
+                existing = self._inflight_gets.get(cache_key)
+                if existing is not None:
+                    await existing.event.wait()
+                    if existing.error is not None:
+                        raise existing.error
+                    return existing.result
+
+            inflight: _InflightCall | None = None
+            if cache_key:
+                inflight = _InflightCall()
+                self._inflight_gets[cache_key] = inflight
+
             token_before = getattr(getattr(client, "auth", None), "token", None)
             try:
-                result = await original_request(
-                    method,
-                    endpoint,
-                    params=params,
-                    json_=json_,
-                    data=data,
-                    files=files,
-                    headers=headers,
-                    raise_for_status=raise_for_status,
-                    skip_auth_refresh=skip_auth_refresh,
-                )
-            except TopAcademyAuthError:
-                if (
-                    invalidate_user_id is None
-                    or skip_auth_refresh
-                    or is_auth_endpoint
-                    or not self._has_credentials_store()
-                ):
-                    raise
-                relogged = await self._ensure_reauthenticated(
-                    invalidate_user_id,
-                    client,
-                    token_before=token_before,
-                )
-                if not relogged:
-                    raise
-                result = await original_request(
-                    method,
-                    endpoint,
-                    params=params,
-                    json_=json_,
-                    data=data,
-                    files=files,
-                    headers=headers,
-                    raise_for_status=raise_for_status,
-                    skip_auth_refresh=True,
-                )
+                try:
+                    result = await original_request(
+                        method,
+                        endpoint,
+                        params=params,
+                        json_=json_,
+                        data=data,
+                        files=files,
+                        headers=headers,
+                        raise_for_status=raise_for_status,
+                        skip_auth_refresh=skip_auth_refresh,
+                    )
+                except TopAcademyAuthError:
+                    if (
+                        invalidate_user_id is None
+                        or skip_auth_refresh
+                        or is_auth_endpoint
+                        or not self._has_credentials_store()
+                    ):
+                        raise
+                    relogged = await self._ensure_reauthenticated(
+                        invalidate_user_id,
+                        client,
+                        token_before=token_before,
+                    )
+                    if not relogged:
+                        raise
+                    result = await original_request(
+                        method,
+                        endpoint,
+                        params=params,
+                        json_=json_,
+                        data=data,
+                        files=files,
+                        headers=headers,
+                        raise_for_status=raise_for_status,
+                        skip_auth_refresh=True,
+                    )
 
-            if cache_key and cache is not None:
-                await cache.set_json(cache_key, result, ttl=ttl)
-            elif method_upper not in ("GET", "HEAD", "OPTIONS") and invalidate_user_id is not None:
-                if path.endswith("/auth/refresh"):
-                    if isinstance(result, dict) and result.get("access_token"):
-                        await self._save_session_tokens(invalidate_user_id, result)
-                else:
-                    await self._invalidate_on_mutation(invalidate_user_id, endpoint)
+                if cache_key and cache is not None:
+                    await cache.set_json(cache_key, result, ttl=ttl)
+                elif method_upper not in ("GET", "HEAD", "OPTIONS") and invalidate_user_id is not None:
+                    if path.endswith("/auth/refresh"):
+                        if isinstance(result, dict) and result.get("access_token"):
+                            await self._save_session_tokens(invalidate_user_id, result)
+                    else:
+                        await self._invalidate_on_mutation(invalidate_user_id, endpoint)
 
-            return result
+                if inflight is not None:
+                    inflight.result = result
+                return result
+            except BaseException as exc:
+                if inflight is not None:
+                    inflight.error = exc
+                raise
+            finally:
+                if inflight is not None and cache_key:
+                    self._inflight_gets.pop(cache_key, None)
+                    inflight.event.set()
 
         client._request = _cached_request  # type: ignore[method-assign]
         setattr(client, "_ittop_cache_wrapped", True)
@@ -363,8 +394,16 @@ class SessionService:
 
         return restored
 
+    async def _close_client(self, user_id: int) -> None:
+        client = self._clients.pop(user_id, None)
+        if client is not None:
+            try:
+                await client.close()
+            except Exception:
+                pass
+
     async def login(self, user_id: int, username: str, password: str) -> TopAcademyClient:
-        await self.drop_session(user_id)
+        await self._close_client(user_id)
 
         client = TopAcademyClient()
         await client.start()
@@ -376,9 +415,11 @@ class SessionService:
 
         self._wrap_client(client, user_scope=user_id, invalidate_user_id=user_id)
         self._clients[user_id] = client
-        await self.invalidate_user_cache(user_id)
+        await asyncio.gather(
+            self.invalidate_user_cache(user_id),
+            self._save_stored_credentials(user_id, username, password),
+        )
         await self._save_session_tokens(user_id, getattr(client.auth, "model", None))
-        await self._save_stored_credentials(user_id, username, password)
         return client
 
     async def refresh(self, user_id: int, refresh_token: str) -> AuthLogin:
@@ -414,7 +455,7 @@ class SessionService:
         client = self._clients.pop(user_id, None)
         if client is not None:
             try:
-                await client.auth.logout()
+                await asyncio.wait_for(client.auth.logout(), timeout=1.5)
             except Exception:
                 pass
             finally:
@@ -439,6 +480,7 @@ class SessionService:
             await client.close()
         self._clients.clear()
         self._reauth_locks.clear()
+        self._inflight_gets.clear()
 
     # --- Низкоуровневые методы AuthEndpoints (client.authmanager) ---
 
