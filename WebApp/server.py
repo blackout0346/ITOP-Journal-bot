@@ -308,6 +308,20 @@ class MiniAppServer:
     async def get_homeworks(self, request: web.Request) -> web.Response:
         async def _op(user_id: int) -> dict[str, Any]:
             status = int(request.query.get("status", "3"))
+            raw_page = request.query.get("page")
+            if raw_page is not None:
+                page = max(1, int(raw_page))
+                items, has_next = await self._homeworks.list_homeworks_page(
+                    user_id,
+                    page=page,
+                    status=status,
+                )
+                return {
+                    "items": items,
+                    "status": status,
+                    "page": page,
+                    "has_next": has_next,
+                }
             items = await self._homeworks.list_homeworks(user_id, status=status)
             return {"items": items, "status": status}
 
@@ -317,7 +331,25 @@ class MiniAppServer:
         async def _op(user_id: int) -> dict[str, Any]:
             hw_id = int(request.match_info["id"])
             pref_status = request.query.get("status")
+            raw_page = request.query.get("page")
             info = await _safe_optional(self._homeworks.get_info(user_id, hw_id))
+            if (
+                info is None
+                and pref_status is not None
+                and pref_status.lstrip("-").isdigit()
+                and raw_page is not None
+                and raw_page.isdigit()
+            ):
+                page_res = await _safe_optional(
+                    self._homeworks.list_homeworks_page(
+                        user_id,
+                        page=max(1, int(raw_page)),
+                        status=int(pref_status),
+                    )
+                )
+                if page_res is not None:
+                    page_items, _ = page_res
+                    info = next((item for item in page_items if item.id == hw_id), None)
             if info is None:
                 statuses = [3, 0, 2, 5, 1]
                 if pref_status is not None and pref_status.lstrip("-").isdigit():
