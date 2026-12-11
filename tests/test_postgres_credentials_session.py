@@ -242,8 +242,9 @@ class PostgresCredentialsSessionTests(unittest.IsolatedAsyncioTestCase):
 
     @unittest.skipUnless(
         importlib.util.find_spec("sqlalchemy") is not None
+        and importlib.util.find_spec("greenlet") is not None
         and importlib.util.find_spec("cryptography") is not None,
-        "sqlalchemy/cryptography not installed in current venv",
+        "sqlalchemy[asyncio]/greenlet/cryptography not installed in current venv",
     )
     def test_store_crypto_and_dsn_helpers(self) -> None:
         from store import build_fernet, normalize_postgres_dsn
@@ -258,6 +259,17 @@ class PostgresCredentialsSessionTests(unittest.IsolatedAsyncioTestCase):
         assert fernet is not None
         token = fernet.encrypt(b"hello")
         self.assertEqual(fernet.decrypt(token), b"hello")
+
+    async def test_redis_circuit_breaker_avoids_repeated_timeouts(self) -> None:
+        failing_redis = FakeRedisClient(fail=True)
+        cache = RedisCacheService(client=failing_redis)
+        # First call hits Redis, fails, and trips 30s cooldown
+        self.assertIsNone(await cache.get_raw("k1"))
+        calls_after_first = failing_redis.get_calls
+        # Subsequent calls within cooldown skip Redis immediately without hitting client
+        self.assertIsNone(await cache.get_raw("k2"))
+        self.assertIsNone(await cache.get_raw("k3"))
+        self.assertEqual(failing_redis.get_calls, calls_after_first)
 
 
 if __name__ == "__main__":

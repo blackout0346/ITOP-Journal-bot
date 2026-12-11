@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -129,14 +130,18 @@ class ScheduleMonitorService:
         today = date.today()
         self._cleanup_old_dates(today)
 
-        changes: list[ScheduleChange] = []
-        for offset in (0, 1):
-            target_date = today + timedelta(days=offset)
-            refresh_day = getattr(self._schedule, "refresh_day", None)
+        dates = [today, today + timedelta(days=1)]
+        refresh_day = getattr(self._schedule, "refresh_day", None)
+
+        async def _fetch(target_date: date) -> Any:
             if callable(refresh_day):
-                items = await refresh_day(user_id, target_date)
-            else:
-                items = await self._schedule.get_day(user_id, target_date)
+                return await refresh_day(user_id, target_date)
+            return await self._schedule.get_day(user_id, target_date)
+
+        days_items = await asyncio.gather(*(_fetch(d) for d in dates))
+
+        changes: list[ScheduleChange] = []
+        for target_date, items in zip(dates, days_items):
             new_snap = sorted(
                 (
                     LessonSnapshot(

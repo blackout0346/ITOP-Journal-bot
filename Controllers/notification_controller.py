@@ -79,31 +79,40 @@ class NotificationController:
         return "\n".join(lines)
 
     async def check_now(self, bot: AsyncTeleBot) -> None:
-        for user_id in self._monitor.subscribed_user_ids():
+        user_ids = self._monitor.subscribed_user_ids()
+        if not user_ids:
+            return
+
+        semaphore = asyncio.Semaphore(5)
+
+        async def _check_one(user_id: int) -> None:
             chat_id = self._monitor.get_chat_id(user_id)
             if chat_id is None:
-                continue
+                return
 
-            try:
-                changes = await self._monitor.check_user_changes(user_id)
-            except TopAcademyAuthError:
-                await self._monitor.handle_auth_error(user_id)
+            async with semaphore:
                 try:
-                    await bot.send_message(
-                        chat_id,
-                        "⚠️ Сессия Журнала истекла, уведомления остановлены. Войдите снова: /login",
-                    )
+                    changes = await self._monitor.check_user_changes(user_id)
+                except TopAcademyAuthError:
+                    await self._monitor.handle_auth_error(user_id)
+                    try:
+                        await bot.send_message(
+                            chat_id,
+                            "⚠️ Сессия Журнала истекла, уведомления остановлены. Войдите снова: /login",
+                        )
+                    except Exception:
+                        pass
+                    return
                 except Exception:
-                    pass
-                continue
-            except Exception:
-                continue
+                    return
 
             for change in changes:
                 try:
                     await bot.send_message(chat_id, self.format_change(change))
                 except Exception:
                     pass
+
+        await asyncio.gather(*(_check_one(uid) for uid in user_ids))
 
     async def run_polling_loop(self, bot: AsyncTeleBot) -> None:
         while True:

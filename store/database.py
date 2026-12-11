@@ -50,7 +50,8 @@ class PostgresDatabase:
                 echo=echo,
                 pool_size=pool_size,
                 max_overflow=max_overflow,
-                pool_pre_ping=True,
+                pool_pre_ping=False,
+                pool_recycle=1800,
             )
 
         if self._engine is not None:

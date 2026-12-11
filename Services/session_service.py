@@ -363,8 +363,16 @@ class SessionService:
 
         return restored
 
+    async def _close_client(self, user_id: int) -> None:
+        client = self._clients.pop(user_id, None)
+        if client is not None:
+            try:
+                await client.close()
+            except Exception:
+                pass
+
     async def login(self, user_id: int, username: str, password: str) -> TopAcademyClient:
-        await self.drop_session(user_id)
+        await self._close_client(user_id)
 
         client = TopAcademyClient()
         await client.start()
@@ -376,9 +384,11 @@ class SessionService:
 
         self._wrap_client(client, user_scope=user_id, invalidate_user_id=user_id)
         self._clients[user_id] = client
-        await self.invalidate_user_cache(user_id)
+        await asyncio.gather(
+            self.invalidate_user_cache(user_id),
+            self._save_stored_credentials(user_id, username, password),
+        )
         await self._save_session_tokens(user_id, getattr(client.auth, "model", None))
-        await self._save_stored_credentials(user_id, username, password)
         return client
 
     async def refresh(self, user_id: int, refresh_token: str) -> AuthLogin:

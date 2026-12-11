@@ -87,6 +87,8 @@ class RedisCacheService:
         self._client: Any | None = client
         self._owns_client = client is None
         self._last_error_log_ts = 0.0
+        self._unavailable_until = 0.0
+        self._retry_cooldown_seconds = 30.0
 
     @property
     def enabled(self) -> bool:
@@ -95,19 +97,22 @@ class RedisCacheService:
     def _get_client(self) -> Any | None:
         if not self._enabled:
             return None
+        if self._unavailable_until > time.monotonic():
+            return None
         if self._client is None:
             self._client = Redis.from_url(
                 self._redis_url,
                 encoding="utf-8",
                 decode_responses=True,
-                socket_connect_timeout=2.0,
-                socket_timeout=2.0,
+                socket_connect_timeout=1.0,
+                socket_timeout=1.0,
             )
             self._owns_client = True
         return self._client
 
     def _log_redis_error(self, operation: str, exc: Exception) -> None:
         now = time.monotonic()
+        self._unavailable_until = now + self._retry_cooldown_seconds
         if now - self._last_error_log_ts >= 60.0:
             self._last_error_log_ts = now
             logger.warning("Redis cache %s failed (falling back to live API): %s", operation, exc)
