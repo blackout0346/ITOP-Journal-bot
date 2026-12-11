@@ -9,6 +9,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY config.py main.py ./
+COPY model ./model
+COPY store ./store
 COPY Services ./Services
 COPY Controllers ./Controllers
 COPY View ./View

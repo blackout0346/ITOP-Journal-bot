@@ -23,6 +23,8 @@
     academicCache: null,
     translations: null,
     hwTab: "3",
+    hwPage: 1,
+    hwItemsMap: new Map(),
     schTab: "day",
     acTab: "leaders",
     monthDate: new Date().toISOString().slice(0, 7) + "-01",
@@ -673,25 +675,61 @@
   }
 
 
+  function renderMarkCircle(mark) {
+    const num = Number(mark);
+    let cls = "mark-neutral";
+    if (!Number.isNaN(num)) {
+      if (num >= 10 || num === 5) cls = "mark-high";
+      else if ((num >= 7 && num <= 9) || num === 4) cls = "mark-good";
+      else if (num === 3 || num === 6) cls = "mark-mid";
+      else cls = "mark-low";
+    }
+    return `<span class="mark-circle ${cls}">${escHtml(mark)}</span>`;
+  }
+
   let hwRequestSeq = 0;
-  async function loadHomework(status = state.hwTab) {
+  async function loadHomework(status = state.hwTab, page = state.hwPage) {
     state.hwTab = String(status);
+    const isPaginated = state.hwTab === "1";
+    if (isPaginated) {
+      state.hwPage = Math.max(1, Number(page) || 1);
+    }
     const reqId = ++hwRequestSeq;
     const box = $("homework-content");
     box.innerHTML = `<div class="card"><p class="muted">Загрузка заданий...</p></div>`;
     try {
-      const data = await api(`/api/homework?status=${encodeURIComponent(state.hwTab)}`);
+      const url = isPaginated
+        ? `/api/homework?status=${encodeURIComponent(state.hwTab)}&page=${state.hwPage}`
+        : `/api/homework?status=${encodeURIComponent(state.hwTab)}`;
+      const data = await api(url);
       if (reqId !== hwRequestSeq) return;
       const items = data.items || [];
+      state.hwItemsMap = new Map(items.map((hw) => [String(hw.id), hw]));
+      const hasNext = Boolean(data.has_next);
+      const pagerHtml =
+        isPaginated && (state.hwPage > 1 || hasNext)
+          ? `
+          <div class="card row-gap" style="justify-content:space-between">
+            <button id="hw-page-prev" class="btn small" type="button" ${state.hwPage <= 1 ? "disabled" : ""}>← Назад</button>
+            <span class="muted" style="margin:0">Страница ${state.hwPage}</span>
+            <button id="hw-page-next" class="btn small primary" type="button" ${!hasNext ? "disabled" : ""}>Вперёд →</button>
+          </div>`
+          : "";
+
       if (!items.length) {
-        box.innerHTML = `<div class="card"><h3>Заданий нет</h3><p class="muted">В этой вкладке домашних заданий не найдено.</p></div>`;
-        return;
-      }
-      box.innerHTML =
-        `<div class="muted" style="margin-bottom:8px">Найдено заданий: ${items.length}</div>` +
-        items
-          .map(
-            (hw) => `
+        box.innerHTML =
+          `<div class="card"><h3>Заданий нет</h3><p class="muted">В этой вкладке домашних заданий не найдено.</p></div>` +
+          pagerHtml;
+      } else {
+        const headerText = isPaginated
+          ? `Страница ${state.hwPage} · заданий на странице: ${items.length}`
+          : `Найдено заданий: ${items.length}`;
+        const openLabel = state.hwTab === "1" || state.hwTab === "5" ? "Подробнее" : "Подробнее / Сдать";
+        box.innerHTML =
+          `<div class="muted" style="margin-bottom:8px">${headerText}</div>` +
+          items
+            .map(
+              (hw) => `
           <div class="card">
             <div class="lesson-head">
               <span class="badge">${escHtml(hw.name_spec)}</span>
@@ -699,14 +737,16 @@
             </div>
             <h3>${escHtml(hw.theme)}</h3>
             <div class="kv-row"><span class="kv-key">Преподаватель</span><span class="kv-val">${escHtml(hw.fio_teach)}</span></div>
-            ${hw.homework_stud && hw.homework_stud.mark !== null ? `<div class="kv-row"><span class="kv-key">Оценка</span><span class="kv-val">${escHtml(hw.homework_stud.mark)}</span></div>` : ""}
+            ${hw.homework_stud && hw.homework_stud.mark != null ? `<div class="kv-row"><span class="kv-key">Оценка</span><span class="kv-val">${renderMarkCircle(hw.homework_stud.mark)}</span></div>` : ""}
             <div class="row-gap" style="margin-top:10px">
-              <button class="btn small primary" data-hw-open="${hw.id}" type="button">Подробнее / Сдать</button>
+              <button class="btn small primary" data-hw-open="${hw.id}" type="button">${openLabel}</button>
               ${hw.file_path ? `<button class="btn small" data-hw-dl="${escAttr(hw.file_path)}" type="button">📥 Скачать ДЗ</button>` : ""}
             </div>
           </div>`
-          )
-          .join("");
+            )
+            .join("") +
+          pagerHtml;
+      }
 
       box.querySelectorAll("[data-hw-open]").forEach((btn) => {
         btn.addEventListener("click", () => openHomeworkModal(btn.dataset.hwOpen));
@@ -714,6 +754,22 @@
       box.querySelectorAll("[data-hw-dl]").forEach((btn) => {
         btn.addEventListener("click", () => openDownload(btn.dataset.hwDl));
       });
+      if ($("hw-page-prev")) {
+        $("hw-page-prev").addEventListener("click", () => {
+          if (state.hwPage > 1) {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            loadHomework("1", state.hwPage - 1);
+          }
+        });
+      }
+      if ($("hw-page-next")) {
+        $("hw-page-next").addEventListener("click", () => {
+          if (hasNext) {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            loadHomework("1", state.hwPage + 1);
+          }
+        });
+      }
     } catch (err) {
       if (reqId !== hwRequestSeq) return;
       box.innerHTML = `<div class="error-box">${escHtml(err.message)}</div>`;
@@ -723,7 +779,17 @@
   async function openHomeworkModal(hwId) {
     openModal("Загрузка домашнего задания", `<p class="muted">Загрузка...</p>`);
     try {
-      const res = await api(`/api/homework/${hwId}?status=${encodeURIComponent(state.hwTab)}`);
+      const pageParam = state.hwTab === "1" ? `&page=${state.hwPage}` : "";
+      let res;
+      try {
+        res = await api(
+          `/api/homework/${hwId}?status=${encodeURIComponent(state.hwTab)}${pageParam}`
+        );
+      } catch (apiErr) {
+        const cachedHw = state.hwItemsMap.get(String(hwId));
+        if (!cachedHw) throw apiErr;
+        res = { info: cachedHw, has_material: false, tags: [] };
+      }
       const hw = res.info || {};
       const apiTags = Array.isArray(res.tags)
         ? res.tags
@@ -755,6 +821,7 @@
             [],
             { valueMap: { status: HOMEWORK_STATUS_RU, common_status: HOMEWORK_STATUS_RU } }
           )}
+          ${hw.homework_stud && hw.homework_stud.mark != null ? `<div class="kv-row"><span class="kv-key">Оценка</span><span class="kv-val">${renderMarkCircle(hw.homework_stud.mark)}</span></div>` : ""}
           <div class="row-gap" style="margin-top:10px">
             ${hw.file_path ? `<button id="btn-dl-task" class="btn small primary" type="button">📥 Скачать задание</button>` : ""}
             ${hw.homework_stud && hw.homework_stud.file_path ? `<button id="btn-dl-stud" class="btn small" type="button">📥 Скачать мой файл</button>` : ""}
@@ -804,8 +871,8 @@
           <input id="hw-rate-comment" type="text" class="hidden" placeholder="Комментарий к оценке урока..." />
 
           <div id="hw-modal-msg" class="muted"></div>
-          <div class="row-gap" style="justify-content:space-between">
-            <button id="hw-delete-btn" class="btn danger small" type="button">Удалить</button>
+          <div class="row-gap" style="justify-content:${state.hwTab === "2" ? "space-between" : "flex-end"}">
+            ${state.hwTab === "2" ? `<button id="hw-delete-btn" class="btn danger small" type="button">Удалить</button>` : ""}
             <div class="row-gap">
               <button id="hw-cancel-btn" class="btn small" type="button">Отмена</button>
               <button id="hw-send-btn" class="btn primary small" type="submit">Отправить</button>
@@ -908,18 +975,20 @@
         }
       });
 
-      $("hw-delete-btn").addEventListener("click", async () => {
-        try {
-          await api("/api/homework/delete", {
-            method: "POST",
-            body: JSON.stringify({ id: Number(hwId) }),
-          });
-          $("hw-modal-msg").textContent = "🗑 Ответ/черновик удалён.";
-          await loadHomework(state.hwTab);
-        } catch (err) {
-          $("hw-modal-msg").textContent = "❌ " + err.message;
-        }
-      });
+      if ($("hw-delete-btn")) {
+        $("hw-delete-btn").addEventListener("click", async () => {
+          try {
+            await api("/api/homework/delete", {
+              method: "POST",
+              body: JSON.stringify({ id: Number(hwId) }),
+            });
+            $("hw-modal-msg").textContent = "🗑 Ответ/черновик удалён.";
+            await loadHomework(state.hwTab);
+          } catch (err) {
+            $("hw-modal-msg").textContent = "❌ " + err.message;
+          }
+        });
+      }
     } catch (err) {
       $("modal-body").innerHTML = `<div class="error-box">${escHtml(err.message)}</div>`;
     }
@@ -1147,8 +1216,9 @@
 
   function selectHomeworkTab(status) {
     const val = String(status);
+    state.hwPage = 1;
     setActivePill("[data-hw]", "hw", val);
-    loadHomework(val);
+    loadHomework(val, 1);
   }
 
   function selectAcademicTab(sub) {

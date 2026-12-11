@@ -1,4 +1,7 @@
 aiohttp>=3.10.0
+asyncpg>=0.30.0
+cryptography>=43.0.0
 ittop-academy-api>=0.0.7
 pyTelegramBotAPI>=4.37.0
 redis>=5.0.0
+sqlalchemy[asyncio]>=2.0.0

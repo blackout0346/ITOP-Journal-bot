@@ -7,6 +7,7 @@ from telebot.asyncio_filters import StateFilter
 from telebot.asyncio_storage import StateMemoryStorage
 
 from config import load_config
+from store import CredentialsStore, PostgresDatabase
 from Controllers import (
     AcademicController,
     AuthController,
@@ -76,7 +77,21 @@ async def main() -> None:
     else:
         logger.info("Redis кэширование отключено конфигурацией.")
 
-    session_service = SessionService(cache=cache_service)
+    postgres_db = PostgresDatabase(dsn=cfg.postgres_dsn, enabled=cfg.postgres_enabled)
+    if postgres_db.enabled:
+        if await postgres_db.connect():
+            logger.info("PostgreSQL подключён, схема инициализирована.")
+        else:
+            logger.warning("PostgreSQL недоступен — автосохранение учётных данных отключено.")
+    else:
+        logger.info("PostgreSQL отключён конфигурацией.")
+
+    credentials_store = CredentialsStore(postgres_db, cfg.credentials_secret_key)
+
+    session_service = SessionService(
+        cache=cache_service,
+        credentials_store=credentials_store,
+    )
     profile_service = ProfileService(session_service, cache=cache_service)
     schedule_service = ScheduleService(session_service, cache=cache_service)
     homework_service = HomeworkService(session_service)
@@ -182,6 +197,7 @@ async def main() -> None:
         await webapp_runner.cleanup()
         await session_service.close_all()
         await cache_service.close()
+        await postgres_db.close()
 
 
 if __name__ == "__main__":

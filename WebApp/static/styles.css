@@ -173,9 +173,16 @@ textarea {
 
 .seg-bar {
   display: flex;
+  flex-wrap: nowrap;
   gap: 6px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
   padding-bottom: 10px;
+}
+
+.seg-bar::-webkit-scrollbar {
+  display: none;
 }
 
 .seg-bar.wrap {
@@ -267,6 +274,40 @@ textarea {
   font-weight: 600;
   background: rgba(59, 130, 246, 0.16);
   color: #60a5fa;
+}
+
+.mark-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.mark-circle.mark-high {
+  background: #16a34a;
+}
+
+.mark-circle.mark-good {
+  background: #2563eb;
+}
+
+.mark-circle.mark-mid {
+  background: #d97706;
+}
+
+.mark-circle.mark-low {
+  background: #dc2626;
+}
+
+.mark-circle.mark-neutral {
+  background: var(--hint);
 }
 
 .error-box {
