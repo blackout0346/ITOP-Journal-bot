@@ -675,6 +675,18 @@
   }
 
 
+  function renderMarkCircle(mark) {
+    const num = Number(mark);
+    let cls = "mark-neutral";
+    if (!Number.isNaN(num)) {
+      if (num >= 10 || num === 5) cls = "mark-high";
+      else if ((num >= 7 && num <= 9) || num === 4) cls = "mark-good";
+      else if (num === 3 || num === 6) cls = "mark-mid";
+      else cls = "mark-low";
+    }
+    return `<span class="mark-circle ${cls}">${escHtml(mark)}</span>`;
+  }
+
   let hwRequestSeq = 0;
   async function loadHomework(status = state.hwTab, page = state.hwPage) {
     state.hwTab = String(status);
@@ -725,7 +737,7 @@
             </div>
             <h3>${escHtml(hw.theme)}</h3>
             <div class="kv-row"><span class="kv-key">Преподаватель</span><span class="kv-val">${escHtml(hw.fio_teach)}</span></div>
-            ${hw.homework_stud && hw.homework_stud.mark !== null ? `<div class="kv-row"><span class="kv-key">Оценка</span><span class="kv-val">${escHtml(hw.homework_stud.mark)}</span></div>` : ""}
+            ${hw.homework_stud && hw.homework_stud.mark != null ? `<div class="kv-row"><span class="kv-key">Оценка</span><span class="kv-val">${renderMarkCircle(hw.homework_stud.mark)}</span></div>` : ""}
             <div class="row-gap" style="margin-top:10px">
               <button class="btn small primary" data-hw-open="${hw.id}" type="button">${openLabel}</button>
               ${hw.file_path ? `<button class="btn small" data-hw-dl="${escAttr(hw.file_path)}" type="button">📥 Скачать ДЗ</button>` : ""}
@@ -809,6 +821,7 @@
             [],
             { valueMap: { status: HOMEWORK_STATUS_RU, common_status: HOMEWORK_STATUS_RU } }
           )}
+          ${hw.homework_stud && hw.homework_stud.mark != null ? `<div class="kv-row"><span class="kv-key">Оценка</span><span class="kv-val">${renderMarkCircle(hw.homework_stud.mark)}</span></div>` : ""}
           <div class="row-gap" style="margin-top:10px">
             ${hw.file_path ? `<button id="btn-dl-task" class="btn small primary" type="button">📥 Скачать задание</button>` : ""}
             ${hw.homework_stud && hw.homework_stud.file_path ? `<button id="btn-dl-stud" class="btn small" type="button">📥 Скачать мой файл</button>` : ""}
