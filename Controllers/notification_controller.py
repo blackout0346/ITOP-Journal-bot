@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 from telebot.async_telebot import AsyncTeleBot
 from top_academy_api.exceptions import TopAcademyAuthError
@@ -10,6 +11,8 @@ from Services.schedule_monitor_service import (
 )
 
 from .helpers import esc, format_date_ru
+
+logger = logging.getLogger(__name__)
 
 
 def _format_lesson(item: LessonSnapshot) -> str:
@@ -56,8 +59,12 @@ class NotificationController:
         await self._monitor.enable_async(user_id, chat_id)
         try:
             await self._monitor.check_user_changes(user_id)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning(
+                "Не удалось выполнить первичную проверку расписания для пользователя %s: %s",
+                user_id,
+                exc,
+            )
 
         minutes = max(1, self._interval_seconds // 60)
         return (
@@ -76,7 +83,10 @@ class NotificationController:
             lines.append(f"\n➖ <b>Отменена пара:</b>\n{_format_lesson(item)}")
         for old_item, new_item in change.modified:
             lines.append(f"\n{_format_modified(old_item, new_item)}")
-        return "\n".join(lines)
+        text = "\n".join(lines)
+        if len(text) > 4000:
+            text = text[:3960].rstrip() + "\n\n<i>… сообщение сокращено.</i>"
+        return text
 
     async def check_now(self, bot: AsyncTeleBot) -> None:
         user_ids = self._monitor.subscribed_user_ids()
@@ -94,27 +104,58 @@ class NotificationController:
                 try:
                     changes = await self._monitor.check_user_changes(user_id)
                 except TopAcademyAuthError:
+                    logger.warning(
+                        "Сессия Журнала пользователя %s истекла — отключаем уведомления.",
+                        user_id,
+                    )
                     await self._monitor.handle_auth_error(user_id)
                     try:
                         await bot.send_message(
                             chat_id,
                             "⚠️ Сессия Журнала истекла, уведомления остановлены. Войдите снова: /login",
                         )
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        logger.warning(
+                            "Не удалось уведомить пользователя %s (chat_id=%s) об истечении сессии: %s",
+                            user_id,
+                            chat_id,
+                            exc,
+                        )
                     return
                 except Exception:
+                    logger.exception(
+                        "Ошибка проверки изменений расписания для пользователя %s",
+                        user_id,
+                    )
                     return
 
             for change in changes:
                 try:
                     await bot.send_message(chat_id, self.format_change(change))
-                except Exception:
-                    pass
+                    logger.info(
+                        "Отправлено уведомление об изменении расписания пользователю %s (chat_id=%s) на %s",
+                        user_id,
+                        chat_id,
+                        change.target_date,
+                    )
+                except Exception as exc:
+                    logger.warning(
+                        "Не удалось отправить уведомление пользователю %s (chat_id=%s): %s",
+                        user_id,
+                        chat_id,
+                        exc,
+                    )
 
         await asyncio.gather(*(_check_one(uid) for uid in user_ids))
 
     async def run_polling_loop(self, bot: AsyncTeleBot) -> None:
+        logger.info("Запущен фоновый мониторинг расписания (интервал: %s сек.).", self._interval_seconds)
+        await asyncio.sleep(5)
         while True:
+            try:
+                await self.check_now(bot)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("Неожиданная ошибка в цикле мониторинга расписания")
             await asyncio.sleep(self._interval_seconds)
-            await self.check_now(bot)

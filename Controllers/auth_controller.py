@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 from top_academy_api.exceptions import TopAcademyAuthError, TopAcademyError
 
@@ -8,12 +9,18 @@ from Services.session_service import SessionService
 
 from .helpers import esc
 
+logger = logging.getLogger(__name__)
+
 
 async def _run_baseline_check(monitor: ScheduleMonitorService, user_id: int) -> None:
     try:
         await monitor.check_user_changes(user_id)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning(
+            "Не удалось выполнить первичную проверку расписания после входа для пользователя %s: %s",
+            user_id,
+            exc,
+        )
 
 
 class AuthController:

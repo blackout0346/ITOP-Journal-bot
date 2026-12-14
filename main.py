@@ -7,7 +7,7 @@ from telebot.asyncio_filters import StateFilter
 from telebot.asyncio_storage import StateMemoryStorage
 
 from config import load_config
-from store import CredentialsStore, PostgresDatabase
+from store import CredentialsStore, PostgresDatabase, SubscriptionStore
 from Controllers import (
     AcademicController,
     AuthController,
@@ -87,6 +87,7 @@ async def main() -> None:
         logger.info("PostgreSQL отключён конфигурацией.")
 
     credentials_store = CredentialsStore(postgres_db, cfg.credentials_secret_key)
+    subscription_store = SubscriptionStore(postgres_db)
 
     session_service = SessionService(
         cache=cache_service,
@@ -106,13 +107,18 @@ async def main() -> None:
     news_service = NewsService(session_service)
     signal_service = SignalService(session_service)
     public_files_service = PublicFilesService(session_service)
-    monitor_service = ScheduleMonitorService(session_service, schedule_service, cache=cache_service)
+    monitor_service = ScheduleMonitorService(
+        session_service,
+        schedule_service,
+        cache=cache_service,
+        subscription_store=subscription_store,
+    )
 
     restored_sessions = await session_service.restore_sessions()
     restored_subs = await monitor_service.restore_subscriptions()
     if restored_sessions or restored_subs:
         logger.info(
-            "Восстановлено из Redis: %s сессий, %s подписок на уведомления.",
+            "Восстановлено: %s сессий, %s подписок на уведомления.",
             restored_sessions,
             restored_subs,
         )

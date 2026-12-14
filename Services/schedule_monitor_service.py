@@ -1,10 +1,27 @@
 import asyncio
-from dataclasses import dataclass
+import logging
+from dataclasses import asdict, dataclass
 from datetime import date, timedelta
+from typing import Any, Protocol
 
 from .cache_service import RedisCacheService
 from .schedule_service import ScheduleService
 from .session_service import SessionService
+
+logger = logging.getLogger(__name__)
+
+_SNAPSHOT_TTL_SECONDS = 48 * 3600
+
+
+class SubscriptionStoreProtocol(Protocol):
+    @property
+    def enabled(self) -> bool: ...
+
+    async def save_subscription(self, user_id: int, chat_id: int) -> bool: ...
+
+    async def delete_subscription(self, user_id: int) -> bool: ...
+
+    async def list_subscriptions(self) -> dict[int, int]: ...
 
 
 @dataclass(frozen=True)
@@ -26,23 +43,30 @@ class ScheduleChange:
 
 
 class ScheduleMonitorService:
-
-
     def __init__(
         self,
         sessions: SessionService,
         schedule: ScheduleService,
         cache: RedisCacheService | None = None,
+        subscription_store: SubscriptionStoreProtocol | None = None,
     ) -> None:
         self._sessions = sessions
         self._schedule = schedule
         self._cache = cache
+        self._subscription_store = subscription_store
         self._subscriptions: dict[int, int] = {}
         self._snapshots: dict[tuple[int, date], list[LessonSnapshot]] = {}
+
+    def _has_subscription_store(self) -> bool:
+        return self._subscription_store is not None and self._subscription_store.enabled
 
     def _sub_key(self, user_id: int) -> str:
         assert self._cache is not None
         return self._cache.build_key("notify_sub", user_id)
+
+    def _snap_key(self, user_id: int, target_date: date) -> str:
+        assert self._cache is not None
+        return self._cache.build_key("notify_snap", user_id, target_date.isoformat())
 
     def is_authorized(self, user_id: int) -> bool:
         return self._sessions.is_authorized(user_id)
@@ -54,8 +78,7 @@ class ScheduleMonitorService:
         self._subscriptions.pop(user_id, None)
         self._drop_user_snapshots(user_id)
 
-    async def enable_async(self, user_id: int, chat_id: int) -> None:
-        self.enable(user_id, chat_id)
+    async def _save_sub_to_cache(self, user_id: int, chat_id: int) -> None:
         if self._cache is not None and self._cache.enabled and self._cache.ttl_session > 0:
             await self._cache.set_json(
                 self._sub_key(user_id),
@@ -63,10 +86,21 @@ class ScheduleMonitorService:
                 ttl=self._cache.ttl_session,
             )
 
+    async def enable_async(self, user_id: int, chat_id: int) -> None:
+        self.enable(user_id, chat_id)
+        await self._save_sub_to_cache(user_id, chat_id)
+        if self._has_subscription_store():
+            assert self._subscription_store is not None
+            await self._subscription_store.save_subscription(user_id, chat_id)
+
     async def disable_async(self, user_id: int) -> None:
         self.disable(user_id)
         if self._cache is not None and self._cache.enabled:
             await self._cache.delete(self._sub_key(user_id))
+            await self._cache.invalidate_namespace(user_id, "notify_snap")
+        if self._has_subscription_store():
+            assert self._subscription_store is not None
+            await self._subscription_store.delete_subscription(user_id)
 
     async def clear_user_async(self, user_id: int) -> None:
         await self.disable_async(user_id)
@@ -78,26 +112,41 @@ class ScheduleMonitorService:
             await drop_session(user_id)
 
     async def restore_subscriptions(self) -> int:
-
-        if self._cache is None or not self._cache.enabled:
-            return 0
-
-        keys = await self._cache.scan_keys(self._cache.build_key("notify_sub", "*"))
         restored = 0
-        for key in keys:
-            raw_uid = key.rsplit(":", 1)[-1]
-            if not raw_uid.lstrip("-").isdigit():
-                continue
-            user_id = int(raw_uid)
-            if not self._sessions.is_authorized(user_id):
-                await self._cache.delete(key)
-                continue
-            data = await self._cache.get_json(key)
-            if not isinstance(data, dict) or data.get("chat_id") is None:
-                await self._cache.delete(key)
-                continue
-            self._subscriptions[user_id] = int(data["chat_id"])
-            restored += 1
+
+        if self._has_subscription_store():
+            assert self._subscription_store is not None
+            db_subs = await self._subscription_store.list_subscriptions()
+            for user_id, chat_id in db_subs.items():
+                if not self._sessions.is_authorized(user_id):
+                    continue
+                if user_id not in self._subscriptions:
+                    restored += 1
+                self._subscriptions[user_id] = chat_id
+                await self._save_sub_to_cache(user_id, chat_id)
+
+        if self._cache is not None and self._cache.enabled:
+            keys = await self._cache.scan_keys(self._cache.build_key("notify_sub", "*"))
+            for key in keys:
+                raw_uid = key.rsplit(":", 1)[-1]
+                if not raw_uid.lstrip("-").isdigit():
+                    continue
+                user_id = int(raw_uid)
+                if not self._sessions.is_authorized(user_id):
+                    await self._cache.delete(key)
+                    continue
+                data = await self._cache.get_json(key)
+                if not isinstance(data, dict) or data.get("chat_id") is None:
+                    await self._cache.delete(key)
+                    continue
+                chat_id = int(data["chat_id"])
+                if user_id not in self._subscriptions:
+                    self._subscriptions[user_id] = chat_id
+                    restored += 1
+                    if self._has_subscription_store():
+                        assert self._subscription_store is not None
+                        await self._subscription_store.save_subscription(user_id, chat_id)
+
         return restored
 
     def is_enabled(self, user_id: int) -> bool:
@@ -125,6 +174,34 @@ class ScheduleMonitorService:
         stale_keys = [key for key in self._snapshots if key[1] < today]
         for key in stale_keys:
             self._snapshots.pop(key, None)
+
+    async def _load_cached_snapshot(self, user_id: int, target_date: date) -> list[LessonSnapshot] | None:
+        if self._cache is None or not self._cache.enabled:
+            return None
+        key = self._snap_key(user_id, target_date)
+        raw = await self._cache.get_json(key)
+        if raw is self._cache.CACHE_MISS or not isinstance(raw, list):
+            return None
+        try:
+            return [LessonSnapshot(**item) for item in raw]
+        except Exception as exc:
+            logger.warning("Corrupted cached schedule snapshot for user %s (%s): %s", user_id, target_date, exc)
+            await self._cache.delete(key)
+            return None
+
+    async def _save_cached_snapshot(
+        self,
+        user_id: int,
+        target_date: date,
+        snapshot: list[LessonSnapshot],
+    ) -> None:
+        if self._cache is None or not self._cache.enabled:
+            return
+        await self._cache.set_json(
+            self._snap_key(user_id, target_date),
+            [asdict(item) for item in snapshot],
+            ttl=_SNAPSHOT_TTL_SECONDS,
+        )
 
     async def check_user_changes(self, user_id: int) -> list[ScheduleChange]:
         today = date.today()
@@ -159,7 +236,10 @@ class ScheduleMonitorService:
 
             key = (user_id, target_date)
             old_snap = self._snapshots.get(key)
+            if old_snap is None:
+                old_snap = await self._load_cached_snapshot(user_id, target_date)
             self._snapshots[key] = new_snap
+            await self._save_cached_snapshot(user_id, target_date, new_snap)
 
             if old_snap is None or old_snap == new_snap:
                 continue
