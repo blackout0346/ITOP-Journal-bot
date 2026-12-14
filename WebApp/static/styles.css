@@ -171,6 +171,12 @@ textarea {
   color: #f87171;
 }
 
+#btn-notify {
+  min-width: 160px;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .seg-bar {
   display: flex;
   flex-wrap: nowrap;
