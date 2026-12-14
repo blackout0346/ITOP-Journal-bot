@@ -10,32 +10,6 @@ from Services.schedule_monitor_service import ScheduleMonitorService
 from tests.test_redis_cache import FakeRedisClient
 
 
-class FakeSubscriptionStore:
-    def __init__(self, *, enabled: bool = True) -> None:
-        self._enabled = enabled
-        self.records: dict[int, int] = {}
-
-    @property
-    def enabled(self) -> bool:
-        return self._enabled
-
-    async def save_subscription(self, user_id: int, chat_id: int) -> bool:
-        if not self._enabled:
-            return False
-        self.records[user_id] = chat_id
-        return True
-
-    async def delete_subscription(self, user_id: int) -> bool:
-        if not self._enabled:
-            return False
-        return self.records.pop(user_id, None) is not None
-
-    async def list_subscriptions(self) -> dict[int, int]:
-        if not self._enabled:
-            return {}
-        return dict(self.records)
-
-
 def _make_item(
     target_date: date,
     lesson: int,
@@ -191,13 +165,11 @@ class ScheduleNotificationsTests(unittest.IsolatedAsyncioTestCase):
     async def test_snapshots_persist_in_redis_across_restarts(self) -> None:
         fake_redis = FakeRedisClient()
         cache = RedisCacheService(client=fake_redis)
-        sub_store = FakeSubscriptionStore()
 
         monitor1 = ScheduleMonitorService(
             self.sessions,
             self.schedule,
             cache=cache,
-            subscription_store=sub_store,
         )
         await monitor1.enable_async(self.user_id, self.chat_id)
         changes1 = await monitor1.check_user_changes(self.user_id)
@@ -214,7 +186,6 @@ class ScheduleNotificationsTests(unittest.IsolatedAsyncioTestCase):
             self.sessions,
             self.schedule,
             cache=cache,
-            subscription_store=sub_store,
         )
         restored = await monitor2.restore_subscriptions()
         self.assertEqual(restored, 1)
@@ -224,38 +195,10 @@ class ScheduleNotificationsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.bot.sent_messages), 1)
         self.assertIn("<s>101</s> → <b>999</b>", self.bot.sent_messages[0][1])
 
-        # Отключение очищает подписку и снапшоты из Redis и БД
+        # Отключение очищает подписку и снапшоты из Redis
         await monitor2.disable_async(self.user_id)
-        self.assertNotIn(self.user_id, sub_store.records)
+        self.assertNotIn(f"ittop:notify_sub:{self.user_id}", fake_redis.store)
         self.assertNotIn(f"ittop:notify_snap:{self.user_id}:{self.today.isoformat()}", fake_redis.store)
-
-    async def test_subscription_restores_from_store_when_redis_empty(self) -> None:
-        fake_redis = FakeRedisClient()
-        cache = RedisCacheService(client=fake_redis)
-        sub_store = FakeSubscriptionStore()
-
-        monitor1 = ScheduleMonitorService(
-            self.sessions,
-            self.schedule,
-            cache=cache,
-            subscription_store=sub_store,
-        )
-        await monitor1.enable_async(self.user_id, self.chat_id)
-
-        # Очищаем Redis (имитация рестарта Redis без AOF или отключённого Redis)
-        fake_redis.store.clear()
-
-        monitor2 = ScheduleMonitorService(
-            self.sessions,
-            self.schedule,
-            cache=cache,
-            subscription_store=sub_store,
-        )
-        restored = await monitor2.restore_subscriptions()
-        self.assertEqual(restored, 1)
-        self.assertTrue(monitor2.is_enabled(self.user_id))
-        self.assertEqual(monitor2.get_chat_id(self.user_id), self.chat_id)
-        self.assertIn(f"ittop:notify_sub:{self.user_id}", fake_redis.store)
 
 
 if __name__ == "__main__":
