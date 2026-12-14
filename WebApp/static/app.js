@@ -320,7 +320,9 @@
   }
 
   function updateNotifyButton() {
-    $("btn-notify").textContent = state.notifications ? "🔔 Вкл" : "🔕 Выкл";
+    $("btn-notify").textContent = state.notifications
+      ? "🔕 Выкл. уведомления"
+      : "🔔 Вкл. уведомления";
   }
 
   function openModal(title, htmlContent) {
