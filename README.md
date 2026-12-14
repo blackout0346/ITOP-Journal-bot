@@ -1,6 +1,6 @@
 # ITOP-Journal-bot
 
-Telegram-бот и **Telegram Mini App** для электронного журнала **ITTOP Academy** (`journal.top-academy.ru`) на базе `pyTelegramBotAPI` (`AsyncTeleBot`), `aiohttp` и `ittop-academy-api`.
+Telegram-бот и **Telegram Mini App** для электронного журнала **ITTOP Academy** (`journal.top-academy.ru`) на базе `pyTelegramBotAPI` (`AsyncTeleBot`), `aiohttp`, `ittop-academy-api`, **PostgreSQL** (`SQLAlchemy` + `asyncpg`) и **Redis**.
 
 Бот поддерживает одновременную работу нескольких студентов: каждый студент входит в свой аккаунт Журнала (через бота или прямо в Mini App) и получает персональные данные и уведомления.
 
@@ -39,23 +39,25 @@ TgBotITTOPJournal/
 ├── config.py                # Загрузка конфигурации из переменных окружения и .env
 ├── requirements.txt         # Зависимости для pip
 ├── pyproject.toml           # Описание проекта и зависимостей (Python >= 3.10)
+├── uv.lock                  # Lock-файл зависимостей для uv
 ├── Dockerfile               # Образ Docker (python:3.12-slim)
-├── docker-compose.yml       # Запуск контейнера с пробросом 127.0.0.1:8080
-├── .env.example             # Пример файла переменных окружения
+├── docker-compose.yml       # Запуск сервисов: PostgreSQL, Redis и бот (127.0.0.1:8080)
 │
-├── Services/                # Слой работы с ittop-academy-api и сессиями пользователей
+├── model/                   # ORM-модели SQLAlchemy (учётные данные пользователей)
+├── store/                   # Подключение к PostgreSQL и шифрованное хранилище сессий/кредов
+├── Services/                # Слой работы с ittop-academy-api, Redis-кэшем и сессиями
 ├── Controllers/             # Бизнес-сценарии, форматирование ответов и уведомлений
 ├── View/                    # Обработчики команд и клавиатур Telegram-бота
 ├── WebApp/                  # HTTP-сервер Mini App (aiohttp) и фронтенд (static/)
 ├── deploy/                  # Конфиги Nginx, systemd и инструкция для VPS
-└── tests/                   # Юнит-тесты уведомлений
+└── tests/                   # Юнит-тесты (уведомления, кэш Redis, PostgreSQL-сессии, пагинация ДЗ)
 ```
 
 ---
 
 ## Переменные окружения (`.env`)
 
-Скопируйте `.env.example` в `.env` и заполните значения:
+Создайте файл `.env` в корне проекта и заполните значения:
 
 | Переменная | Описание | По умолчанию |
 |---|---|---|
@@ -65,6 +67,14 @@ TgBotITTOPJournal/
 | `WEBAPP_PORT` | Порт HTTP-сервера Mini App | `8080` |
 | `SCHEDULE_CHECK_INTERVAL` | Интервал проверки изменений расписания (в секундах, минимум 30) | `300` |
 | `WEBAPP_DEV_USER_ID` | ID пользователя для локальной отладки Mini App в браузере (не использовать на сервере!) | — |
+| `POSTGRES_ENABLED` | Включить/выключить хранение данных в PostgreSQL (`true`/`false`) | `true` |
+| `DATABASE_URL` / `POSTGRES_DSN` | Полная строка подключения к PostgreSQL (переопределяет отдельные `POSTGRES_*`) | — |
+| `POSTGRES_HOST` | Хост PostgreSQL | `localhost` |
+| `POSTGRES_PORT` | Порт PostgreSQL | `5432` |
+| `POSTGRES_DB` | Имя базы данных PostgreSQL | `tgbot_ittop` |
+| `POSTGRES_USER` | Пользователь PostgreSQL | `tgbot` |
+| `POSTGRES_PASSWORD` | Пароль пользователя PostgreSQL | `tgbot_password` |
+| `CREDENTIALS_SECRET_KEY` | Ключ шифрования учётных данных пользователей в БД (Fernet) | `""` |
 | `REDIS_URL` | Строка подключения к Redis для кэширования | `redis://localhost:6379/0` |
 | `REDIS_ENABLED` | Включить/выключить кэширование в Redis (`true`/`false`) | `true` |
 | `CACHE_TTL_SCHEDULE` | TTL кэша расписания (в секундах) | `300` |
@@ -85,12 +95,12 @@ TgBotITTOPJournal/
    # Linux/macOS:
    .venv/bin/pip install -r requirements.txt
    ```
-2. Создайте `.env` на основе `.env.example`.
+2. Создайте `.env` в корне проекта (укажите `BOT_TOKEN` и при необходимости параметры PostgreSQL/Redis).
 3. Запустите бота:
    ```bash
    .venv\Scripts\python.exe main.py
    ```
-4. Запуск тестов уведомлений:
+4. Запуск тестов:
    ```bash
    .venv\Scripts\python.exe -m unittest discover -s tests -v
    ```
