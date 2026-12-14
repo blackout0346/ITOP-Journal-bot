@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import shutil
 import tempfile
 from datetime import date, timedelta
 from pathlib import Path
@@ -374,6 +375,7 @@ class MiniAppServer:
     async def submit_homework(self, request: web.Request) -> web.Response:
         async def _op(user_id: int) -> Any:
             content_type = request.content_type or ""
+            tmp_dir: str | None = None
             tmp_file_path: str | None = None
 
             try:
@@ -385,17 +387,15 @@ class MiniAppServer:
                         if part is None:
                             break
                         if part.name == "file" and part.filename:
-                            ext = Path(part.filename).suffix.lower()
+                            filename = Path(part.filename).name
+                            ext = Path(filename).suffix.lower()
                             if ext in {".txt", ".csv"}:
                                 raise ValueError("Файлы в формате .txt и .csv не допускаются")
                             data_bytes = await part.read(decode=False)
                             if data_bytes:
-                                with tempfile.NamedTemporaryFile(
-                                    suffix=ext or ".bin",
-                                    delete=False,
-                                ) as tmp:
-                                    tmp.write(data_bytes)
-                                    tmp_file_path = tmp.name
+                                tmp_dir = tempfile.mkdtemp()
+                                tmp_file_path = str(Path(tmp_dir) / filename)
+                                Path(tmp_file_path).write_bytes(data_bytes)
                         elif part.name:
                             fields[part.name] = (await part.text()).strip()
 
@@ -419,11 +419,8 @@ class MiniAppServer:
                     spent_minutes=spent_minutes,
                 )
             finally:
-                if tmp_file_path and os.path.exists(tmp_file_path):
-                    try:
-                        os.remove(tmp_file_path)
-                    except OSError:
-                        pass
+                if tmp_dir and os.path.exists(tmp_dir):
+                    shutil.rmtree(tmp_dir, ignore_errors=True)
 
         return await self._run_authed(request, _op)
 
