@@ -10,7 +10,7 @@ from .session_service import SessionService
 
 logger = logging.getLogger(__name__)
 
-_SNAPSHOT_TTL_SECONDS = 48 * 3600
+_SNAPSHOT_TTL_SECONDS = 5 * 24 * 3600
 
 
 @dataclass(frozen=True)
@@ -172,7 +172,7 @@ class ScheduleMonitorService:
         today = date.today()
         self._cleanup_old_dates(today)
 
-        dates = [today, today + timedelta(days=1)]
+        dates = [today + timedelta(days=offset) for offset in range(4)]
         refresh_day = getattr(self._schedule, "refresh_day", None)
 
         async def _fetch(target_date: date) -> Any:

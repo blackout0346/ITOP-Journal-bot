@@ -69,7 +69,7 @@ class NotificationController:
         minutes = max(1, self._interval_seconds // 60)
         return (
             "🔔 Уведомления об изменении расписания <b>включены</b>.\n"
-            f"Проверка расписания на сегодня и завтра каждые ~{minutes} мин."
+            f"Проверка расписания каждые 3 дня ~{minutes} мин."
         )
 
     def format_change(self, change: ScheduleChange) -> str:
