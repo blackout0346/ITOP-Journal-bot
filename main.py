@@ -7,6 +7,7 @@ from telebot.asyncio_filters import StateFilter
 from telebot.asyncio_storage import StateMemoryStorage
 
 from config import load_config
+from Middleware import ErrorHandlingMiddleware
 from store import CredentialsStore, PostgresDatabase
 from Controllers import (
     AcademicController,
@@ -58,6 +59,7 @@ async def main() -> None:
         state_storage=StateMemoryStorage(),
     )
     bot.add_custom_filter(StateFilter(bot))
+    bot.setup_middleware(ErrorHandlingMiddleware(bot))
 
 
     cache_service = RedisCacheService(
