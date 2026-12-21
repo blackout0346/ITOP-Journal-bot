@@ -16,7 +16,7 @@ class HomeworkController:
     def __init__(self, homeworks: HomeworkService) -> None:
         self._homeworks = homeworks
 
-    async def get_homework_summary(self, user_id: int, limit: int = 10) -> str:
+    async def get_homework_summary(self, user_id: int, limit: int = 20) -> str:
         def _format(hw_list) -> str:
             if len(hw_list) == 0:
                 return "📚 <b>Домашние задания</b>\n\n🎉 Активных домашних заданий нет!"

@@ -13,6 +13,7 @@ from Controllers import (
 from .auth_view import register_auth_view
 from .commands import register_help_view, setup_bot_commands
 from .homework_view import register_homework_view
+from .keyboards import login_keyboard, main_menu_keyboard
 from .notification_view import register_notification_view
 from .profile_view import register_profile_view
 from .schedule_view import register_schedule_view
@@ -36,7 +37,13 @@ def register_views(
     webapp_port: int = 8080,
 ) -> None:
 
-    ui = ScreenManager()
+    ui = ScreenManager(
+        default_markup_fn=lambda chat_id: (
+            main_menu_keyboard(webapp_url)
+            if auth_controller.is_authorized(chat_id)
+            else login_keyboard(webapp_url)
+        )
+    )
     register_auth_view(bot, auth_controller, ui, webapp_url=webapp_url)
     register_schedule_view(bot, schedule_controller, ui)
     register_homework_view(bot, homework_controller, ui)

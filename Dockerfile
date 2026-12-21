@@ -13,6 +13,7 @@ COPY model ./model
 COPY store ./store
 COPY Services ./Services
 COPY Controllers ./Controllers
+COPY Middleware ./Middleware
 COPY View ./View
 COPY WebApp ./WebApp
 

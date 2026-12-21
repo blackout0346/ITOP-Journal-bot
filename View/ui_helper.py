@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from telebot.async_telebot import AsyncTeleBot
 from telebot.asyncio_helper import ApiTelegramException
 from telebot.types import CallbackQuery, Message
@@ -6,8 +8,9 @@ from telebot.types import CallbackQuery, Message
 class ScreenManager:
 
 
-    def __init__(self) -> None:
+    def __init__(self, default_markup_fn: Callable[[int], object] | None = None) -> None:
         self._last_bot_messages: dict[int, int] = {}
+        self._default_markup_fn = default_markup_fn
 
     async def safe_delete(self, bot: AsyncTeleBot, chat_id: int, message_id: int) -> None:
         try:
@@ -28,11 +31,16 @@ class ScreenManager:
             await self.safe_delete(bot, chat_id, user_message_id)
 
         prev_id = self._last_bot_messages.pop(chat_id, None)
-        if prev_id is not None:
-            await self.safe_delete(bot, chat_id, prev_id)
+
+        if reply_markup is None and self._default_markup_fn is not None:
+            reply_markup = self._default_markup_fn(chat_id)
 
         sent = await bot.send_message(chat_id, text, reply_markup=reply_markup)
         self._last_bot_messages[chat_id] = sent.message_id
+
+        if prev_id is not None:
+            await self.safe_delete(bot, chat_id, prev_id)
+
         return sent
 
     async def edit_or_show(
