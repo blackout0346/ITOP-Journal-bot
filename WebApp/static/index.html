@@ -15,10 +15,11 @@
         <div id="topbar-sub" class="topbar-sub">Загрузка...</div>
       </div>
       <div class="topbar-right">
-        <a id="btn-channel" class="pill-btn" href="{{CHANNEL_URL}}" target="_blank" rel="noopener noreferrer" aria-label="ТГ-Канал">
+
+        <div id="topbar-actions" class="topbar-actions ">
+             <a id="btn-channel  " class="pill-btn" href="{{CHANNEL_URL}}" target="_blank" rel="noopener noreferrer" aria-label="ТГ-Канал">
           <img width="30" height="16" src="../assets/icons/tg-channel.svg" alt="ТГ-Канал" />
         </a>
-        <div id="topbar-actions" class="topbar-actions hidden">
           <button id="btn-notify" class="pill-btn" type="button">🔔</button>
           <button id="btn-logout" class="pill-btn danger" type="button">Выйти</button>
         </div>
@@ -26,7 +27,7 @@
     </header>
 
 
-    <section id="login-view" class="screen hidden">
+    <section id="login-view" class="screen">
       <div class="card">
         <h2>Вход в аккаунт</h2>
         <p class="muted">Введите логин и пароль от электронного журнала ITTOP Academy.</p>
