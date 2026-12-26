@@ -21,6 +21,7 @@ BOT_COMMANDS: list[BotCommand] = [
     BotCommand("cancel", "Отменить текущее действие"),
     BotCommand("logout", "Выйти из аккаунта"),
     BotCommand("help", "Список всех команд"),
+    BotCommand("channel", "Канал IT-Разработчик"),
 ]
 
 

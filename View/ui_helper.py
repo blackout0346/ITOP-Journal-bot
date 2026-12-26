@@ -10,7 +10,11 @@ class ScreenManager:
 
     def __init__(self, default_markup_fn: Callable[[int], object] | None = None) -> None:
         self._last_bot_messages: dict[int, int] = {}
+        self._extra_messages: dict[int, list[int]] = {}
         self._default_markup_fn = default_markup_fn
+
+    def track_message(self, chat_id: int, message_id: int) -> None:
+        self._extra_messages.setdefault(chat_id, []).append(message_id)
 
     async def safe_delete(self, bot: AsyncTeleBot, chat_id: int, message_id: int) -> None:
         try:
@@ -31,6 +35,7 @@ class ScreenManager:
             await self.safe_delete(bot, chat_id, user_message_id)
 
         prev_id = self._last_bot_messages.pop(chat_id, None)
+        extra_ids = self._extra_messages.pop(chat_id, [])
 
         if reply_markup is None and self._default_markup_fn is not None:
             reply_markup = self._default_markup_fn(chat_id)
@@ -40,6 +45,8 @@ class ScreenManager:
 
         if prev_id is not None:
             await self.safe_delete(bot, chat_id, prev_id)
+        for extra_id in extra_ids:
+            await self.safe_delete(bot, chat_id, extra_id)
 
         return sent
 

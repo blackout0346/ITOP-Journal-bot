@@ -1178,6 +1178,21 @@
     }
   });
 
+  const btnChannel = $("btn-channel");
+  if (btnChannel) {
+    btnChannel.addEventListener("click", (e) => {
+      const href = btnChannel.getAttribute("href") || "";
+      if (!href || href.includes("{{CHANNEL_URL}}")) {
+        e.preventDefault();
+        return;
+      }
+      if (tg && typeof tg.openTelegramLink === "function") {
+        e.preventDefault();
+        tg.openTelegramLink(btnChannel.href);
+      }
+    });
+  }
+
   $("btn-logout").addEventListener("click", async () => {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {});
     state.academicCache = null;

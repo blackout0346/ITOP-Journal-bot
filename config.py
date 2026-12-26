@@ -42,6 +42,7 @@ class Config:
     webapp_host: str = "0.0.0.0"
     webapp_port: int = 8080
     webapp_url: str = ""
+    channel_url: str = ""
     webapp_dev_user_id: int | None = None
     redis_url: str = "redis://localhost:6379/0"
     redis_enabled: bool = True
@@ -90,6 +91,7 @@ def load_config() -> Config:
         webapp_port = 8080
 
     webapp_url = os.getenv("WEBAPP_URL", "").strip().rstrip("/")
+    channel_url = os.getenv("CHANNEL_URL", "").strip().strip('"').strip("'")
 
     raw_dev_id = os.getenv("WEBAPP_DEV_USER_ID", "").strip()
     dev_user_id: int | None = None
@@ -111,6 +113,7 @@ def load_config() -> Config:
         webapp_host=webapp_host,
         webapp_port=webapp_port,
         webapp_url=webapp_url,
+        channel_url=channel_url,
         webapp_dev_user_id=dev_user_id,
         redis_url=redis_url,
         redis_enabled=redis_enabled,
