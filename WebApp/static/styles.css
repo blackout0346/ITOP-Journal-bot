@@ -166,11 +166,15 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 12px;
+  line-height: 1;
+  box-sizing: border-box;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  border-radius: 999px;
-  padding: 6px 11px;
+  border-radius: 16px;
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
