@@ -59,6 +59,12 @@ body {
   color: var(--hint);
 }
 
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .topbar-actions {
   display: flex;
   gap: 8px;
@@ -157,6 +163,9 @@ textarea {
 }
 
 .pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -164,6 +173,7 @@ textarea {
   padding: 6px 11px;
   font-size: 12px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 

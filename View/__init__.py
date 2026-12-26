@@ -11,6 +11,7 @@ from Controllers import (
 )
 
 from .auth_view import register_auth_view
+from .Channel_view import channel_view
 from .commands import register_help_view, setup_bot_commands
 from .homework_view import register_homework_view
 from .keyboards import login_keyboard, main_menu_keyboard
@@ -35,6 +36,7 @@ def register_views(
     *,
     webapp_url: str = "",
     webapp_port: int = 8080,
+    channel_url: str = "",
 ) -> None:
 
     ui = ScreenManager(
@@ -59,3 +61,4 @@ def register_views(
         ui=ui,
     )
     register_help_view(bot, ui, webapp_url=webapp_url, webapp_port=webapp_port)
+    channel_view(bot, ui, channel_url=channel_url)

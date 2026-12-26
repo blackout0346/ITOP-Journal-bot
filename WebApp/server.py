@@ -1,4 +1,5 @@
 import asyncio
+import html
 import json
 import logging
 import os
@@ -29,6 +30,7 @@ from Services import (
 from .auth import verify_telegram_init_data
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
+_ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 logger = logging.getLogger(__name__)
 
 
@@ -69,6 +71,7 @@ class MiniAppServer:
         sections: SectionsController,
         public_files: PublicFilesService | None = None,
         dev_user_id: int | None = None,
+        channel_url: str = "",
     ) -> None:
         self._bot_token = bot_token
         self._sessions = sessions
@@ -82,6 +85,7 @@ class MiniAppServer:
         self._sections = sections
         self._public_files = public_files
         self._dev_user_id = dev_user_id
+        self._channel_url = channel_url
 
     def _get_user_id(self, request: web.Request) -> int | None:
         init_data = request.headers.get("X-Telegram-Init-Data", "").strip()
@@ -126,8 +130,10 @@ class MiniAppServer:
 
 
 
-    async def index(self, _request: web.Request) -> web.FileResponse:
-        return web.FileResponse(_STATIC_DIR / "index.html")
+    async def index(self, _request: web.Request) -> web.Response:
+        content = (_STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        content = content.replace("{{CHANNEL_URL}}", html.escape(self._channel_url, quote=True))
+        return web.Response(text=content, content_type="text/html", charset="utf-8")
 
     async def health(self, _request: web.Request) -> web.Response:
         return web.json_response({"ok": True, "status": "up"})
@@ -521,8 +527,10 @@ class MiniAppServer:
 
         app = web.Application(middlewares=[no_cache_static_middleware])
         app.router.add_get("/", self.index)
+        app.router.add_get("/static/index.html", self.index)
         app.router.add_get("/health", self.health)
         app.router.add_static("/static", _STATIC_DIR)
+        app.router.add_static("/assets", _ASSETS_DIR)
         app.router.add_get("/api/auth/status", self.auth_status)
         app.router.add_post("/api/auth/login", self.auth_login)
         app.router.add_post("/api/auth/logout", self.auth_logout)

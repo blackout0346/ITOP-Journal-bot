@@ -161,6 +161,7 @@ async def main() -> None:
         sections=sections_controller,
         public_files=public_files_service,
         dev_user_id=cfg.webapp_dev_user_id,
+        channel_url=cfg.channel_url,
     )
     webapp_runner = await start_webapp_server(mini_app, cfg.webapp_host, cfg.webapp_port)
     if is_https_url(cfg.webapp_url):
@@ -184,6 +185,7 @@ async def main() -> None:
         sections_controller=sections_controller,
         webapp_url=cfg.webapp_url,
         webapp_port=cfg.webapp_port,
+        channel_url=cfg.channel_url,
     )
     await setup_bot_commands(bot, webapp_url=cfg.webapp_url)
 
